@@ -53,4 +53,12 @@ public abstract class MovableObject
     {
         RotationY = rotationYRadians;
     }
+
+    // Box around the object: Position is the center of its base. Rotation is not taken into account.
+    public Aabb GetAabb()
+    {
+        return new Aabb(
+            new Vec3(Position.X - (Size.X / 2f), Position.Y, Position.Z - (Size.Z / 2f)),
+            new Vec3(Position.X + (Size.X / 2f), Position.Y + Size.Y, Position.Z + (Size.Z / 2f)));
+    }
 }

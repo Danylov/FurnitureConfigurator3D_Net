@@ -12,3 +12,8 @@ REST API for a furniture catalog with prices and room layouts. Items are placed 
 - **Stage D.** Strategies for loading related data in EF Core (key stage)
 - **Stage E.** Simple web UI for demonstration
 - **Stage F.** Running in Docker
+
+## Limitations
+
+- Bounding boxes (AABB) do not take an object's rotation into account.
+- Collisions are checked only at the final position, so a thin object moved with a very large step can "jump over" a neighbor.

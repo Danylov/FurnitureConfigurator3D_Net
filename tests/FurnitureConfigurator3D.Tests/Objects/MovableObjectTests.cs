@@ -39,6 +39,17 @@ public sealed class MovableObjectTests
     }
 
     [Fact]
+    public void GetAabb_TableAtPosition_ReturnsBoxAroundBase()
+    {
+        Table table = new(1, new Vec3(2f, 0f, 3f), new Vec3(1f, 0.75f, 0.8f));
+
+        Aabb box = table.GetAabb();
+
+        VectorAssert.Equal(new Vec3(1.5f, 0f, 2.6f), box.Min);
+        VectorAssert.Equal(new Vec3(2.5f, 0.75f, 3.4f), box.Max);
+    }
+
+    [Fact]
     public void Polymorphism_TypeNameIsSolidSnapsToWall()
     {
         List<MovableObject> objects =
