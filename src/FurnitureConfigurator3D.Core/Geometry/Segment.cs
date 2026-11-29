@@ -3,9 +3,9 @@
 // for a floor wall the point's height does not affect t), the closest point on the segment
 // and the 3D distance to it.
 // Usage:
-//   Core: Scene stores the walls (AddRectangleWalls creates four segments around the room);
+//   Core: Scene stores the walls (its constructor creates four segments around the room);
 //         WallSnapper uses Normal, ProjectionParameter and ClosestPoint to snap objects to a wall.
-//   Api: not used directly; LayoutService builds the walls through Scene.AddRectangleWalls.
+//   Api: not used directly; LayoutService gets the walls by creating Scene(roomWidth, roomDepth, ...).
 //   Tests: SegmentTests (DistanceTo and Direction are checked here; Direction is also used by Normal).
 
 namespace FurnitureConfigurator3D.Core.Geometry;
