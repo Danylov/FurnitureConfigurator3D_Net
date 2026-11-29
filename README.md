@@ -17,3 +17,4 @@ REST API for a furniture catalog with prices and room layouts. Items are placed 
 
 - Bounding boxes (AABB) do not take an object's rotation into account.
 - Collisions are checked only at the final position, so a thin object moved with a very large step can "jump over" a neighbor.
+- Keeping an object inside the room is done after collisions, so an object pushed into a wall by a neighbor and brought back inside may overlap that neighbor slightly again.
