@@ -1,0 +1,23 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: furnitureconfigurator3d-db
+    environment:
+      MYSQL_DATABASE: furnitureconfigurator3d
+      MYSQL_USER: lab
+      MYSQL_PASSWORD: lab_pass
+      MYSQL_ROOT_PASSWORD: root_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysqldata:/var/lib/mysql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  mysqldata:
