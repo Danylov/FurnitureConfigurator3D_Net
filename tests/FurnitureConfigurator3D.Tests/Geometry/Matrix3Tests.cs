@@ -5,6 +5,7 @@ namespace FurnitureConfigurator3D.Tests.Geometry;
 
 public sealed class Matrix3Tests
 {
+    // Turning the X axis by +90° around Y gives -Z (the project's rotation convention).
     [Fact]
     public void RotationY_HalfPiAppliedToUnitX_ReturnsNegativeUnitZ()
     {
@@ -13,6 +14,7 @@ public sealed class Matrix3Tests
         VectorAssert.Equal(new Vec3(0f, 0f, -1f), result);
     }
 
+    // Turning the Z axis by +90° around Y gives +X: the "front" of an object rotated by 90° looks along X.
     [Fact]
     public void RotationY_HalfPiAppliedToUnitZ_ReturnsUnitX()
     {
@@ -21,6 +23,7 @@ public sealed class Matrix3Tests
         VectorAssert.Equal(new Vec3(1f, 0f, 0f), result);
     }
 
+    // The transposed rotation matrix undoes the rotation: rotating by 0.7 rad and back returns the original vector.
     [Fact]
     public void Transposed_RotationAppliedAfterRotation_ReturnsOriginalVector()
     {
@@ -32,6 +35,7 @@ public sealed class Matrix3Tests
         VectorAssert.Equal(v, result);
     }
 
+    // Multiplying by the identity matrix does not change the vector.
     [Fact]
     public void Multiply_IdentityMatrix_ReturnsSameVector()
     {

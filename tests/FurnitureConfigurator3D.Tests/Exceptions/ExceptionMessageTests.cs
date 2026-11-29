@@ -4,6 +4,7 @@ namespace FurnitureConfigurator3D.Tests.Exceptions;
 
 public sealed class ExceptionMessageTests
 {
+    // The message is built from the type name and the id: "Layout with id 7 already exists."
     [Fact]
     public void DuplicateEntityException_TypeNameAndId_HasExactMessage()
     {
@@ -12,6 +13,7 @@ public sealed class ExceptionMessageTests
         Assert.Equal("Layout with id 7 already exists.", exception.Message);
     }
 
+    // The message is built from the type name and the id: "Layout with id 7 was not found."
     [Fact]
     public void EntityNotFoundException_TypeNameAndId_HasExactMessage()
     {

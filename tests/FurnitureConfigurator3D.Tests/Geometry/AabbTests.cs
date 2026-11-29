@@ -6,6 +6,7 @@ public sealed class AabbTests
 {
     private static readonly Aabb Box = new(new Vec3(0f, 0f, 0f), new Vec3(2f, 2f, 2f));
 
+    // Boxes (0,0,0)-(2,2,2) and (1,1,1)-(3,3,3) overlap along all three axes: they intersect.
     [Fact]
     public void Intersects_OverlappingBoxes_ReturnsTrue()
     {
@@ -14,6 +15,7 @@ public sealed class AabbTests
         Assert.True(Aabb.Intersects(Box, other));
     }
 
+    // Boxes that only touch along the face X = 2 do not count as intersecting.
     [Fact]
     public void Intersects_TouchingBoxes_ReturnsFalse()
     {

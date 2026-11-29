@@ -8,6 +8,7 @@ public sealed class MovableObjectTests
 {
     private static readonly Vec3 UnitSize = new(1f, 1f, 1f);
 
+    // MoveTo places the object exactly at the given position.
     [Fact]
     public void MoveTo_SetsPosition()
     {
@@ -19,6 +20,7 @@ public sealed class MovableObjectTests
         VectorAssert.Equal(target, table.Position);
     }
 
+    // Rotate stores the given angle (radians) in RotationY.
     [Fact]
     public void Rotate_SetsRotationY()
     {
@@ -29,6 +31,7 @@ public sealed class MovableObjectTests
         Assert.Equal(0.7f, table.RotationY, 1e-4f);
     }
 
+    // A zero or negative size along any axis is rejected with ArgumentOutOfRangeException.
     [Theory]
     [InlineData(0f, 1f, 1f)]
     [InlineData(1f, -1f, 1f)]
@@ -38,6 +41,7 @@ public sealed class MovableObjectTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new Table(1, Vec3.Zero, new Vec3(x, y, z)));
     }
 
+    // The box of a 1 x 0.75 x 0.8 table at (2,0,3): centered on X and Z, from the floor up to its height.
     [Fact]
     public void GetAabb_TableAtPosition_ReturnsBoxAroundBase()
     {
@@ -49,6 +53,7 @@ public sealed class MovableObjectTests
         VectorAssert.Equal(new Vec3(2.5f, 0.75f, 3.4f), box.Max);
     }
 
+    // Each derived class gives its own TypeName, IsSolid and SnapsToWall through the base class reference.
     [Fact]
     public void Polymorphism_TypeNameIsSolidSnapsToWall()
     {
