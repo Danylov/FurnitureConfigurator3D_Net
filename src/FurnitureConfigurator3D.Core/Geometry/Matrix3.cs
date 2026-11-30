@@ -1,6 +1,6 @@
 // Purpose: rotation of vectors around the vertical Y axis (Matrix3.RotationY(angle) * v),
 // following the project's rotation convention x' = x·cosθ + z·sinθ, z' = −x·sinθ + z·cosθ.
-// Usage: only in tests. Matrix3Tests checks the rotation itself; the WallSnapper tests (commit 7)
+// Usage: only in tests. Matrix3Tests checks the rotation itself; WallSnapperTests (commit 7) and SceneTests (commit 8)
 // compute an object's "front" direction as Matrix3.RotationY(obj.RotationY) * Vec3.UnitZ.
 // The production code in Core and Api does not use it: WallSnapper sets the angle directly via MathF.Atan2.
 

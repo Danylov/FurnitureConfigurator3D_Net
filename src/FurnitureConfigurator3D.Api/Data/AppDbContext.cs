@@ -3,11 +3,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FurnitureConfigurator3D.Api.Data;
 
-// EF Core database context: the entry point to the MySQL database. Options (provider, connection string)
-// come from the DI registration in Program.cs (AddDbContext + UseMySql).
+// EF Core database context: the entry point to the database. Options (provider, connection string)
+// come from the DI registration in Program.cs: AddDbContext with UseMySql or UseInMemoryDatabase,
+// chosen by the Database:Provider flag.
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    // Tables of the database: each DbSet is queried with LINQ and translated to SQL.
+    // Tables of the database: each DbSet is queried with LINQ, which EF Core translates to SQL for MySQL
+    // (the InMemory provider runs the query in memory).
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<CatalogItem> CatalogItems => Set<CatalogItem>();

@@ -1,4 +1,6 @@
 using FurnitureConfigurator3D.Api.Data;
+using FurnitureConfigurator3D.Api.Endpoints;
+using FurnitureConfigurator3D.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 // Creates the application builder: reads configuration (appsettings.json, appsettings.{Environment}.json,
@@ -11,21 +13,50 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// EF Core with MySQL. The server version is given explicitly, so dotnet ef does not connect to the database
-// to detect it (migrations can be created without a running server).
+// EF Core. The database is chosen by the Database:Provider flag, like the other startup flags:
+//   - "MySql" (appsettings.json): the real database. The server version is given explicitly, so dotnet ef
+//     does not connect to the database to detect it (migrations can be created without a running server).
+//   - "InMemory" (appsettings.Testing.json): an in-memory database for tests; no Docker or MySQL is needed.
+var databaseProvider = builder.Configuration.GetValue<string>("Database:Provider");
 var connectionString = builder.Configuration.GetConnectionString("Default");
-builder.Services.AddDbContext<AppDbContext>(o => o.UseMySql(connectionString, ServerVersion.Parse("8.0.36-mysql")));
+builder.Services.AddDbContext<AppDbContext>(o =>
+{
+    switch (databaseProvider)
+    {
+        case "MySql":
+            o.UseMySql(connectionString, ServerVersion.Parse("8.0.36-mysql"));
+            break;
+        case "InMemory":
+            o.UseInMemoryDatabase("furnitureconfigurator3d");
+            break;
+        default:
+            throw new InvalidOperationException(
+                $"Unknown Database:Provider '{databaseProvider}'. Expected 'MySql' or 'InMemory'.");
+    }
+});
+
+// Application services. Scoped: one instance per HTTP request, like the AppDbContext they use.
+builder.Services.AddScoped<ICatalogService, CatalogService>();
 
 // Builds the application: after this point the DI container is fixed and no services can be added.
 var app = builder.Build();
 
-// Applies pending EF Core migrations at startup when the Database:MigrateOnStartup flag is on.
+// Prepares the database at startup when the Database:MigrateOnStartup flag is on.
+// MySQL gets the pending EF Core migrations; the InMemory database has no migrations,
+// so it is created from the model, and EnsureCreated also inserts the HasData seed.
 // AppDbContext is a scoped service, so it is taken from a scope created just for this call.
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.MigrateAsync(app.Lifetime.ApplicationStopping);
+    if (db.Database.IsRelational())
+    {
+        await db.Database.MigrateAsync(app.Lifetime.ApplicationStopping);
+    }
+    else
+    {
+        await db.Database.EnsureCreatedAsync(app.Lifetime.ApplicationStopping);
+    }
 }
 
 // Request pipeline (middleware). Swagger is turned on by the configuration flag, not by the environment name:
@@ -40,6 +71,9 @@ if (app.Configuration.GetValue<bool>("Swagger:Enabled"))
 // Endpoints. GET /health is a liveness check: it answers 200 {"status":"ok"} while the application is running.
 // WithTags groups the endpoint under "System" in Swagger UI.
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).WithTags("System");
+
+// Resource endpoints, one extension method per resource (Endpoints/).
+app.MapCatalogEndpoints();
 
 // Starts the web server and blocks until the application is stopped (Ctrl+C or container stop).
 app.Run();

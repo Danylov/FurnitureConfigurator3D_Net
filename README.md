@@ -6,7 +6,7 @@ REST API for a furniture catalog with prices and room layouts. Items are placed 
 
 ## Roadmap
 
-- **Stage A.** Core: 3D math, generics, collections, business logic
+- **Stage A.** Core: 3D math, collections, business logic
 - **Stage B.** Minimal API, MySQL and DI
 - **Stage C.** LINQ and SQL
 - **Stage D.** Strategies for loading related data in EF Core (key stage)
@@ -24,14 +24,49 @@ Swagger UI: http://localhost:5090/swagger
 
 ## Configuration flags
 
-Startup behavior is controlled by configuration flags, not by the environment name. Both flags are `false` in `appsettings.json` and `true` in `appsettings.Development.json`.
+Startup behavior is controlled by configuration flags, not by the environment name.
 
-| Flag | Environment variable | Meaning |
-|---|---|---|
-| `Swagger:Enabled` | `Swagger__Enabled` | Serve Swagger UI at `/swagger` |
-| `Database:MigrateOnStartup` | `Database__MigrateOnStartup` | Apply EF Core migrations at startup |
+| Flag | Environment variable | `appsettings.json` | `Development` | `Testing` | Meaning |
+|---|---|---|---|---|---|
+| `Swagger:Enabled` | `Swagger__Enabled` | `false` | `true` | `false` | Serve Swagger UI at `/swagger` |
+| `Database:MigrateOnStartup` | `Database__MigrateOnStartup` | `false` | `true` | `true` | Prepare the database at startup: apply migrations (MySQL) or create it with the seed data (InMemory) |
+| `Database:Provider` | `Database__Provider` | `MySql` | `MySql` | `InMemory` | Which database to use: `MySql` or `InMemory` |
 
 In environment variables a double underscore replaces the colon. Other settings are overridden the same way, e.g. `ConnectionStrings__Default` and `Layout__SnapThreshold`.
+
+## Tests
+
+Two kinds of tests live in `tests/FurnitureConfigurator3D.Tests`:
+
+- **Unit tests of Core** (`Geometry/`, `Objects/`, `Collision/`, `Snapping/`, `Scenes/`, `Exceptions/`): plain classes, no database.
+- **Integration tests of the Api** (`Api/`): real HTTP requests to the whole application started inside the test process by `ApiFactory`. The application runs in the `Testing` environment, so `appsettings.Testing.json` chooses the database, just like `appsettings.Development.json` does for development.
+
+| Database for the tests | How to run | Notes |
+|---|---|---|
+| InMemory (default) | `dotnet test` | Fast, no Docker or MySQL needed |
+| MySQL | `docker compose up -d db`, then `dotnet test` with `Database__Provider=MySql` | Separate database `furnitureconfigurator3d_tests` (created by the migration), the working data is not touched. Its connection string in `appsettings.Testing.json` uses the `root` user: `lab` may only access the working database, while the migration has to create the test database |
+
+The InMemory database is not MySQL: no SQL is executed, relational constraints are not enforced and there are no views. Features that depend on them (the SQL view report, SQL command counts) need the MySQL mode.
+
+To write an integration test, take the shared fixture and use its HTTP client (example: `Api/ApiTests.cs`):
+
+```csharp
+public sealed class MyTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private readonly HttpClient _client = factory.CreateClient();
+
+    [Fact]
+    public async Task GetCategories_ReturnsThree()
+    {
+        var categories = await _client.GetFromJsonAsync<List<CategoryDto>>("/api/catalog/categories");
+        Assert.Equal(3, categories!.Count);
+    }
+}
+```
+
+## Catalog API
+
+`GET /api/catalog/categories` and `GET /api/catalog/{id:int}` do not conflict: the `int` constraint matches only numbers, so the word `categories` never reaches the `{id}` route.
 
 ## Database
 
