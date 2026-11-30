@@ -13,6 +13,26 @@ REST API for a furniture catalog with prices and room layouts. Items are placed 
 - **Stage E.** Simple web UI for demonstration
 - **Stage F.** Running in Docker
 
+## Run
+
+```
+docker compose up -d db
+dotnet run --project src/FurnitureConfigurator3D.Api
+```
+
+Swagger UI: http://localhost:5090/swagger
+
+## Configuration flags
+
+Startup behavior is controlled by configuration flags, not by the environment name. Both flags are `false` in `appsettings.json` and `true` in `appsettings.Development.json`.
+
+| Flag | Environment variable | Meaning |
+|---|---|---|
+| `Swagger:Enabled` | `Swagger__Enabled` | Serve Swagger UI at `/swagger` |
+| `Database:MigrateOnStartup` | `Database__MigrateOnStartup` | Apply EF Core migrations at startup |
+
+In environment variables a double underscore replaces the colon. Other settings are overridden the same way, e.g. `ConnectionStrings__Default` and `Layout__SnapThreshold`.
+
 ## Limitations
 
 - Bounding boxes (AABB) do not take an object's rotation into account.
