@@ -33,6 +33,38 @@ Startup behavior is controlled by configuration flags, not by the environment na
 
 In environment variables a double underscore replaces the colon. Other settings are overridden the same way, e.g. `ConnectionStrings__Default` and `Layout__SnapThreshold`.
 
+## Database
+
+MySQL 8.0 runs in Docker (`docker compose up -d db`). With `Database:MigrateOnStartup` on, the application applies the EF Core migrations at startup; the initial migration creates the tables and seeds the catalog and a demo layout.
+
+```
+docker exec -it furnitureconfigurator3d-db mysql -ulab -plab_pass furnitureconfigurator3d -e "SHOW TABLES; SELECT * FROM Categories; SELECT COUNT(*) FROM PlacedItems;"
+```
+
+```
++-----------------------------------+
+| Tables_in_furnitureconfigurator3d |
++-----------------------------------+
+| CatalogItems                      |
+| Categories                        |
+| Layouts                           |
+| PlacedItems                       |
+| __EFMigrationsHistory             |
++-----------------------------------+
++----+--------+
+| Id | Name   |
++----+--------+
+|  1 | Chairs |
+|  3 | Lamps  |
+|  2 | Tables |
++----+--------+
++----------+
+| COUNT(*) |
++----------+
+|        4 |
++----------+
+```
+
 ## Limitations
 
 - Bounding boxes (AABB) do not take an object's rotation into account.

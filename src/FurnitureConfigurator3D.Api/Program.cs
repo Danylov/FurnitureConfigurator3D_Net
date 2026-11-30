@@ -1,3 +1,6 @@
+using FurnitureConfigurator3D.Api.Data;
+using Microsoft.EntityFrameworkCore;
+
 // Creates the application builder: reads configuration (appsettings.json, appsettings.{Environment}.json,
 // environment variables, command-line args), sets up logging and the Kestrel web server.
 var builder = WebApplication.CreateBuilder(args);
@@ -8,8 +11,22 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// EF Core with MySQL. The server version is given explicitly, so dotnet ef does not connect to the database
+// to detect it (migrations can be created without a running server).
+var connectionString = builder.Configuration.GetConnectionString("Default");
+builder.Services.AddDbContext<AppDbContext>(o => o.UseMySql(connectionString, ServerVersion.Parse("8.0.36-mysql")));
+
 // Builds the application: after this point the DI container is fixed and no services can be added.
 var app = builder.Build();
+
+// Applies pending EF Core migrations at startup when the Database:MigrateOnStartup flag is on.
+// AppDbContext is a scoped service, so it is taken from a scope created just for this call.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync(app.Lifetime.ApplicationStopping);
+}
 
 // Request pipeline (middleware). Swagger is turned on by the configuration flag, not by the environment name:
 // UseSwagger serves the OpenAPI document at /swagger/v1/swagger.json,

@@ -22,10 +22,13 @@ public readonly struct Aabb(Vec3 min, Vec3 max)
 {
     private const float Epsilon = 1e-5f;
 
+    // Corner with the smallest X, Y and Z.
     public Vec3 Min { get; } = min;
 
+    // Corner with the largest X, Y and Z.
     public Vec3 Max { get; } = max;
 
+    // Center of the box: the middle between Min and Max.
     public Vec3 Center => (Min + Max) * 0.5f;
 
     // The boxes must overlap along all three axes; touching faces do not count as an intersection.

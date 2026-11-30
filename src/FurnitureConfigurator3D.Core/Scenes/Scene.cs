@@ -6,6 +6,10 @@ using FurnitureConfigurator3D.Core.Snapping;
 
 namespace FurnitureConfigurator3D.Core.Scenes;
 
+// Layout (the Api database entity) is the saved state of a room, and Scene is a temporary model in which this state
+// is recalculated by the geometry rules and saved back to the Layout. A Scene lives for one request: it calculates
+// where an item ends up, and the result is written back to the Layout.
+//
 // Scene is the room together with everything in it and the rules for moving things around
 // (the word comes from 3D graphics, where a "scene" is all the content of a 3D world processed together):
 //   - the room itself: size _roomWidth × _roomDepth and its four walls (_walls);
@@ -25,13 +29,25 @@ namespace FurnitureConfigurator3D.Core.Scenes;
 /// <summary>A rectangular room with walls and objects that can be moved inside it.</summary>
 public sealed class Scene
 {
-    // Key: obj.Id.
+    // Objects of the room by their id (key: obj.Id); ids are unique within the scene.
     private readonly Dictionary<int, MovableObject> _objects;
+
+    // The four walls of the room, in order: along X at Z = 0, along Z at X = width,
+    // back along X at Z = depth, back along Z at X = 0. WallSnapper reports a wall by its index in this list.
     private readonly List<Segment> _walls;
+
+    // Snaps a moved object to the nearest wall; holds the snap threshold.
     private readonly WallSnapper _snapper;
+
+    // Room size along X, in meters (the room spans 0..width).
     private readonly float _roomWidth;
+
+    // Room size along Z, in meters (the room spans 0..depth).
     private readonly float _roomDepth;
 
+    // Creates an empty room of the given size with its four walls.
+    // snapThreshold: how close to a wall (in meters) an object must be to snap to it; 0.3 by default.
+    // Throws ArgumentOutOfRangeException if the width, the depth or the threshold is not positive.
     public Scene(float roomWidth, float roomDepth, float snapThreshold = 0.3f)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(roomWidth);
@@ -56,6 +72,8 @@ public sealed class Scene
         ];
     }
 
+    // Puts an object into the room as it is (no snapping or collision checks).
+    // Throws ArgumentNullException for null and DuplicateEntityException if an object with the same id is already there.
     public void AddObject(MovableObject obj)
     {
         ArgumentNullException.ThrowIfNull(obj);
@@ -66,6 +84,9 @@ public sealed class Scene
         }
     }
 
+    // Moves the object with the given id to target (its Y is ignored) and applies the room rules:
+    // snapping to a wall, pushing out of solid neighbors and keeping the object inside the room.
+    // Returns where the object ended up and what happened; throws EntityNotFoundException for an unknown id.
     public MoveOutcome MoveObject(int id, Vec3 target)
     {
         if (!_objects.TryGetValue(id, out MovableObject? obj))
@@ -85,7 +106,7 @@ public sealed class Scene
     }
 
     // Brings back an object whose box sticks out of the room: a chair (it does not snap to walls)
-    // or an object pushed through a wall by a collision.
+    // or an object pushed through a wall by a collision. Shifts it along X and/or Z exactly by how far it sticks out.
     private void KeepInsideRoom(MovableObject obj)
     {
         Aabb aabb = obj.GetAabb();

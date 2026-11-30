@@ -16,15 +16,19 @@ public abstract class MovableObject
         Size = size;
     }
 
+    // Identifier; in the Api it is the PlacedItem id, so Scene finds the object by it.
     public int Id { get; }
 
+    // Center of the object's base (Y is its bottom face), in meters; changed only by MoveTo.
     public Vec3 Position { get; private set; }
 
     // Full size along X, Y and Z.
     public Vec3 Size { get; }
 
+    // Rotation around the vertical Y axis, in radians; changed only by Rotate.
     public float RotationY { get; private set; }
 
+    // Name of the concrete type: "Chair", "Table" or "Lamp".
     public abstract string TypeName { get; }
 
     // Whether the object takes part in collision checks (CollisionResolver.Resolve).
