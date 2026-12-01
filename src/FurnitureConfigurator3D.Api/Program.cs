@@ -1,5 +1,6 @@
 using FurnitureConfigurator3D.Api.Data;
 using FurnitureConfigurator3D.Api.Endpoints;
+using FurnitureConfigurator3D.Api.Errors;
 using FurnitureConfigurator3D.Api.Options;
 using FurnitureConfigurator3D.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,11 @@ builder.Services.AddDbContext<AppDbContext>(o =>
     }
 });
 
+// Global error handling: AddProblemDetails registers the built-in ProblemDetails services,
+// AddExceptionHandler registers our handler that turns exceptions into ProblemDetails answers.
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 // Options pattern: binds the "Layout" configuration section to LayoutOptions; services receive it as
 // IOptions<LayoutOptions> (registered as a singleton by the framework).
 builder.Services.Configure<LayoutOptions>(builder.Configuration.GetSection(LayoutOptions.SectionName));
@@ -68,7 +74,14 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     }
 }
 
-// Request pipeline (middleware). Swagger is turned on by the configuration flag, not by the environment name:
+// Request pipeline (middleware), in this order: exception handler, Swagger (by flag), endpoints.
+// (Static files will be added between Swagger and the endpoints in commit 21.)
+//
+// The exception handler goes first: a middleware catches exceptions only from the layers added after it,
+// so it must wrap all of them to turn any exception into a ProblemDetails answer (GlobalExceptionHandler).
+app.UseExceptionHandler();
+
+// Swagger is turned on by the configuration flag, not by the environment name:
 // UseSwagger serves the OpenAPI document at /swagger/v1/swagger.json,
 // UseSwaggerUI serves the interactive Swagger UI page at /swagger.
 if (app.Configuration.GetValue<bool>("Swagger:Enabled"))
