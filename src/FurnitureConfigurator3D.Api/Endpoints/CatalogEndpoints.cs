@@ -7,6 +7,7 @@ namespace FurnitureConfigurator3D.Api.Endpoints;
 // Defines (maps) the catalog endpoints under /api/catalog (tag "Catalog" in Swagger).
 // All of them are read-only: GET requests that return data and never change it.
 // Program.cs calls app.MapCatalogEndpoints() once at startup.
+// Why the handlers return TypedResults and Results<Ok<T>, NotFound>: see the comment of LayoutEndpoints.
 public static class CatalogEndpoints
 {
     // Extension method on the application: creates the /api/catalog route group and maps its five GET handlers.

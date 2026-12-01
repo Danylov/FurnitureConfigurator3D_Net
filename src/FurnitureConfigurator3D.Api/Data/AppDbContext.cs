@@ -49,6 +49,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             layout.Property(l => l.Name).IsRequired().HasMaxLength(100);
 
+            // CreatedAt is always UTC. MySQL datetime keeps no time zone, so EF Core would read the value back
+            // with DateTimeKind.Unspecified and JSON would show it without "Z". The converter writes the value as is
+            // and marks the value read from the database as UTC.
+            layout.Property(l => l.CreatedAt)
+                .HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
             // Layout 1-* PlacedItem (Layout.Items <-> PlacedItem.Layout).
             // Cascade: deleting a layout deletes all items placed in it.
             layout.HasMany(l => l.Items)

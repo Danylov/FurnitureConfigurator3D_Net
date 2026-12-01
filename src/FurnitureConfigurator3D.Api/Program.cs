@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 // environment variables, command-line args), sets up logging and the Kestrel web server.
 var builder = WebApplication.CreateBuilder(args);
 
-// Registers services in the DI container.
+// Registers BUILT-IN (predefined) services of the framework and libraries in the DI container.
+// Each AddXxx() call registers a whole set of ready-made services; their lifetimes are chosen inside the method.
 // AddEndpointsApiExplorer collects metadata about Minimal API endpoints (routes, parameters, tags);
 // AddSwaggerGen builds the OpenAPI (Swagger) document from that metadata.
 builder.Services.AddEndpointsApiExplorer();
@@ -35,8 +36,11 @@ builder.Services.AddDbContext<AppDbContext>(o =>
     }
 });
 
-// Application services. Scoped: one instance per HTTP request, like the AppDbContext they use.
+// Registers services WRITTEN BY THE DEVELOPER (this application's own classes) in the DI container:
+// "when ICatalogService is requested, create CatalogService". The lifetime is chosen here explicitly:
+// Scoped, one instance per HTTP request, like the AppDbContext they use.
 builder.Services.AddScoped<ICatalogService, CatalogService>();
+builder.Services.AddScoped<ILayoutService, LayoutService>();
 
 // Builds the application: after this point the DI container is fixed and no services can be added.
 var app = builder.Build();
@@ -74,6 +78,7 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" })).WithTags("System"
 
 // Resource endpoints, one extension method per resource (Endpoints/).
 app.MapCatalogEndpoints();
+app.MapLayoutEndpoints();
 
 // Starts the web server and blocks until the application is stopped (Ctrl+C or container stop).
 app.Run();
