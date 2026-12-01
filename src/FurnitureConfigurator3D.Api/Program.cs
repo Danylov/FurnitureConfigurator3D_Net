@@ -1,5 +1,6 @@
 using FurnitureConfigurator3D.Api.Data;
 using FurnitureConfigurator3D.Api.Endpoints;
+using FurnitureConfigurator3D.Api.Options;
 using FurnitureConfigurator3D.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,6 +36,10 @@ builder.Services.AddDbContext<AppDbContext>(o =>
                 $"Unknown Database:Provider '{databaseProvider}'. Expected 'MySql' or 'InMemory'.");
     }
 });
+
+// Options pattern: binds the "Layout" configuration section to LayoutOptions; services receive it as
+// IOptions<LayoutOptions> (registered as a singleton by the framework).
+builder.Services.Configure<LayoutOptions>(builder.Configuration.GetSection(LayoutOptions.SectionName));
 
 // Registers services WRITTEN BY THE DEVELOPER (this application's own classes) in the DI container:
 // "when ICatalogService is requested, create CatalogService". The lifetime is chosen here explicitly:

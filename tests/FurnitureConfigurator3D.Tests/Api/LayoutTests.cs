@@ -1,13 +1,16 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using FurnitureConfigurator3D.Api.Dtos;
 
 namespace FurnitureConfigurator3D.Tests.Api;
 
-// Integration tests of the layout endpoints (/api/layouts): list, details, create with validation, delete.
+// Integration tests of the layout endpoints (/api/layouts): list, details, create with validation, delete,
+// and the items in a layout: add (with all refusals), remove and read with its room.
 // They use the shared ApiFactory (see its comment): the database is chosen by appsettings.Testing.json and is shared
 // by the tests, so they do not depend on the order of execution and never delete the demo layout with id 1.
+// Tests that add items create their own layout first.
+// factory: the shared test application; besides creating _client it is used directly in a test
+// to start a copy with other settings (WithWebHostBuilder).
 public sealed class LayoutTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     // HTTP client connected to the Api started by ApiFactory.
@@ -54,5 +57,126 @@ public sealed class LayoutTests(ApiFactory factory) : IClassFixture<ApiFactory>
         HttpResponseMessage response = await _client.DeleteAsync("/api/layouts/9999");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    // Adding a Dining table (catalog item 3) at (3, 2.5) to a new layout answers 201 with the new item,
+    // and the Location header points to GET /api/layouts/items/{itemId}.
+    [Fact]
+    public async Task AddItem_ValidRequest_Returns201()
+    {
+        int layoutId = await CreateLayoutAsync(_client);
+
+        HttpResponseMessage response = await _client.PostAsJsonAsync(
+            $"/api/layouts/{layoutId}/items", new AddPlacedItemRequest(3, 3f, 2.5f));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        PlacedItemDto? item = await response.Content.ReadFromJsonAsync<PlacedItemDto>();
+        Assert.NotNull(item);
+        Assert.Equal("Dining table", item.CatalogItemName);
+        Assert.Equal($"/api/layouts/items/{item.Id}", response.Headers.Location?.OriginalString);
+    }
+
+    // Adding a catalog item that does not exist answers 400 with an error for CatalogItemId.
+    [Fact]
+    public async Task AddItem_UnknownCatalogItem_Returns400WithCatalogItemIdKey()
+    {
+        int layoutId = await CreateLayoutAsync(_client);
+
+        HttpResponseMessage response = await _client.PostAsJsonAsync(
+            $"/api/layouts/{layoutId}/items", new AddPlacedItemRequest(9999, 3f, 2.5f));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await ReadErrorsAsync(response)).TryGetProperty("CatalogItemId", out _));
+    }
+
+    // Adding an item to a layout that does not exist answers 404.
+    [Fact]
+    public async Task AddItem_UnknownLayout_Returns404()
+    {
+        HttpResponseMessage response = await _client.PostAsJsonAsync(
+            "/api/layouts/9999/items", new AddPlacedItemRequest(3, 3f, 2.5f));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    // Adding an item at (9, 9) in a 6 × 5 room answers 400 with an error for Target.
+    [Fact]
+    public async Task AddItem_OutsideRoom_Returns400WithTargetKey()
+    {
+        int layoutId = await CreateLayoutAsync(_client);
+
+        HttpResponseMessage response = await _client.PostAsJsonAsync(
+            $"/api/layouts/{layoutId}/items", new AddPlacedItemRequest(3, 9f, 9f));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await ReadErrorsAsync(response)).TryGetProperty("Target", out _));
+    }
+
+    // With Layout:MaxItemsPerLayout set to 1, the first item is added (201) and the second is refused (409).
+    [Fact]
+    public async Task AddItem_LimitReached_Returns409()
+    {
+        HttpClient client = factory
+            .WithWebHostBuilder(b => b.UseSetting("Layout:MaxItemsPerLayout", "1"))
+            .CreateClient();
+        int layoutId = await CreateLayoutAsync(client);
+
+        HttpResponseMessage first = await client.PostAsJsonAsync(
+            $"/api/layouts/{layoutId}/items", new AddPlacedItemRequest(3, 3f, 2.5f));
+        HttpResponseMessage second = await client.PostAsJsonAsync(
+            $"/api/layouts/{layoutId}/items", new AddPlacedItemRequest(1, 1f, 1f));
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+    }
+
+    // Removing an item that was just added to a new layout answers 204.
+    [Fact]
+    public async Task RemoveItem_Existing_Returns204()
+    {
+        int layoutId = await CreateLayoutAsync(_client);
+        HttpResponseMessage added = await _client.PostAsJsonAsync(
+            $"/api/layouts/{layoutId}/items", new AddPlacedItemRequest(3, 3f, 2.5f));
+        PlacedItemDto? item = await added.Content.ReadFromJsonAsync<PlacedItemDto>();
+        Assert.NotNull(item);
+
+        HttpResponseMessage response = await _client.DeleteAsync($"/api/layouts/{layoutId}/items/{item.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    // GET /api/layouts/items/1 returns the seeded Dining table together with its room "Demo room"
+    // (read through the navigation PlacedItem.Layout).
+    [Fact]
+    public async Task GetItem_Seeded_ReturnsItemWithItsLayout()
+    {
+        PlacedItemLocationDto? location = await _client.GetFromJsonAsync<PlacedItemLocationDto>("/api/layouts/items/1");
+
+        Assert.NotNull(location);
+        Assert.Equal("Dining table", location.Item.CatalogItemName);
+        Assert.Equal("Demo room", location.LayoutName);
+    }
+
+    // GET /api/layouts/items/{itemId} for a missing item answers 404.
+    [Fact]
+    public async Task GetItem_Unknown_Returns404()
+    {
+        HttpResponseMessage response = await _client.GetAsync("/api/layouts/items/9999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    // Creates a new empty 6 × 5 layout through the API and returns its id, so a test does not change the demo layout.
+    private static async Task<int> CreateLayoutAsync(HttpClient client)
+    {
+        HttpResponseMessage response = await client.PostAsJsonAsync("/api/layouts", new CreateLayoutRequest("Test layout"));
+        LayoutDto? layout = await response.Content.ReadFromJsonAsync<LayoutDto>();
+        return layout!.Id;
+    }
+
+    // Reads the "errors" dictionary of a 400 ValidationProblem response.
+    private static async Task<JsonElement> ReadErrorsAsync(HttpResponseMessage response)
+    {
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
     }
 }

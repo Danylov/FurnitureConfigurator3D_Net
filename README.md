@@ -68,6 +68,20 @@ public sealed class MyTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
 `GET /api/catalog/categories` and `GET /api/catalog/{id:int}` do not conflict: the `int` constraint matches only numbers, so the word `categories` never reaches the `{id}` route.
 
+## IoC container
+
+The IoC (inversion of control) container of ASP.NET Core creates objects and gives them their dependencies, so classes do not create what they use themselves. At startup `Program.cs` registers services in `builder.Services`, choosing a lifetime for each:
+
+- **Transient**: a new instance every time it is requested (light services without state).
+- **Scoped**: one instance per HTTP request, shared by everything that handles this request.
+- **Singleton**: one instance for the whole lifetime of the application.
+
+In Minimal API the container fills the parameters of an endpoint handler by type: `(int id, ILayoutService service, CancellationToken cancellationToken)` gets `id` from the route, `service` from the container and the token from ASP.NET Core. A service gets its own dependencies through its constructor in the same way.
+
+The Options pattern turns a configuration section into a typed class: `Configure<LayoutOptions>(builder.Configuration.GetSection("Layout"))` binds the `Layout` section of `appsettings.json` to `LayoutOptions`, and `LayoutService` receives the values as `IOptions<LayoutOptions>`.
+
+Services of this project: Scoped `ICatalogService`, `ILayoutService` (later `ILoadingDemoService`) and `AppDbContext`, because they work with one database context per request; Singleton the EF Core command interceptor (commit 18) and the options; Transient `IMovableFactory` (commit 15), a light service without state.
+
 ## Database
 
 MySQL 8.0 runs in Docker (`docker compose up -d db`). With `Database:MigrateOnStartup` on, the application applies the EF Core migrations at startup; the initial migration creates the tables and seeds the catalog and a demo layout.
