@@ -1,4 +1,4 @@
-using FurnitureConfigurator3D.Core.Geometry;
+using FurnitureConfigurator3D.Domain.Geometry;
 
 namespace FurnitureConfigurator3D.Tests.Geometry;
 

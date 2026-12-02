@@ -1,6 +1,6 @@
-using FurnitureConfigurator3D.Core.Geometry;
+using FurnitureConfigurator3D.Domain.Geometry;
 
-namespace FurnitureConfigurator3D.Core.Objects;
+namespace FurnitureConfigurator3D.Domain.Objects;
 
 /// <summary>Base class for a furniture object that can be moved and rotated in the room.</summary>
 public abstract class MovableObject

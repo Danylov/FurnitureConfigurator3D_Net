@@ -4,7 +4,7 @@
 // compute an object's "front" direction as Matrix3.RotationY(obj.RotationY) * Vec3.UnitZ.
 // The application code does not use it: WallSnapper sets the angle directly via MathF.Atan2.
 
-namespace FurnitureConfigurator3D.Core.Geometry;
+namespace FurnitureConfigurator3D.Domain.Geometry;
 
 /// <summary>Immutable 3x3 matrix with float elements stored row by row.</summary>
 public readonly struct Matrix3

@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\FurnitureConfigurator3D.Core\FurnitureConfigurator3D.Core.csproj" />
+    <ProjectReference Include="..\..\src\FurnitureConfigurator3D.Domain\FurnitureConfigurator3D.Domain.csproj" />
     <ProjectReference Include="..\..\src\FurnitureConfigurator3D.Api\FurnitureConfigurator3D.Api.csproj" />
   </ItemGroup>
 

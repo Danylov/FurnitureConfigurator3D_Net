@@ -6,7 +6,7 @@
 //   Tests: ExceptionMessageTests, Scene tests (AddObject_DuplicateId_ThrowsDuplicateEntityException),
 //          GlobalExceptionHandlerTests.
 
-namespace FurnitureConfigurator3D.Core.Exceptions;
+namespace FurnitureConfigurator3D.Domain.Exceptions;
 
 /// <summary>Thrown when an entity with the same id already exists.</summary>
 public sealed class DuplicateEntityException(string typeName, object id)

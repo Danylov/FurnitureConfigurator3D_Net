@@ -7,7 +7,7 @@
 //   Tests: ExceptionMessageTests, Scene tests (MoveObject_UnknownId_ThrowsEntityNotFound),
 //          GlobalExceptionHandlerTests, Api move tests (MoveItem_UnknownLayout_Returns404ProblemJson).
 
-namespace FurnitureConfigurator3D.Core.Exceptions;
+namespace FurnitureConfigurator3D.Domain.Exceptions;
 
 /// <summary>Thrown when an entity with the given id does not exist.</summary>
 public sealed class EntityNotFoundException(string typeName, object id)

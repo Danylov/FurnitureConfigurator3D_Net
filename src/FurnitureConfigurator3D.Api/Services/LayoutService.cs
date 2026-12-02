@@ -3,9 +3,9 @@ using FurnitureConfigurator3D.Api.Data.Entities;
 using FurnitureConfigurator3D.Api.Dtos;
 using FurnitureConfigurator3D.Api.Mapping;
 using FurnitureConfigurator3D.Api.Options;
-using FurnitureConfigurator3D.Core.Exceptions;
-using FurnitureConfigurator3D.Core.Geometry;
-using FurnitureConfigurator3D.Core.Scenes;
+using FurnitureConfigurator3D.Domain.Exceptions;
+using FurnitureConfigurator3D.Domain.Geometry;
+using FurnitureConfigurator3D.Domain.Scenes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 

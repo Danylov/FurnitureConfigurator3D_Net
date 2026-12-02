@@ -8,7 +8,7 @@
 //   Api: not used directly; LayoutService gets the walls by creating Scene(roomWidth, roomDepth, ...).
 //   Tests: SegmentTests (DistanceTo and Direction are checked here; Direction is also used by Normal).
 
-namespace FurnitureConfigurator3D.Core.Geometry;
+namespace FurnitureConfigurator3D.Domain.Geometry;
 
 /// <summary>Immutable line segment between two points, used to describe walls.</summary>
 // a and b are the coordinates of the segment's ends: the start and the end of the wall on the floor (Y = 0).

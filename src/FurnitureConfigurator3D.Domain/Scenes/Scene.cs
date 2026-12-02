@@ -1,10 +1,10 @@
-using FurnitureConfigurator3D.Core.Collision;
-using FurnitureConfigurator3D.Core.Exceptions;
-using FurnitureConfigurator3D.Core.Geometry;
-using FurnitureConfigurator3D.Core.Objects;
-using FurnitureConfigurator3D.Core.Snapping;
+using FurnitureConfigurator3D.Domain.Collision;
+using FurnitureConfigurator3D.Domain.Exceptions;
+using FurnitureConfigurator3D.Domain.Geometry;
+using FurnitureConfigurator3D.Domain.Objects;
+using FurnitureConfigurator3D.Domain.Snapping;
 
-namespace FurnitureConfigurator3D.Core.Scenes;
+namespace FurnitureConfigurator3D.Domain.Scenes;
 
 // Layout (the Api database entity) is the saved state of a room, and Scene is a temporary model in which this state
 // is recalculated by the placement rules (walls, other items, room bounds) and saved back to the Layout. A Scene lives for one request: it calculates

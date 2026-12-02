@@ -1,5 +1,5 @@
 using FurnitureConfigurator3D.Api.Errors;
-using FurnitureConfigurator3D.Core.Exceptions;
+using FurnitureConfigurator3D.Domain.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

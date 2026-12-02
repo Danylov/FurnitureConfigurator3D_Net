@@ -1,6 +1,6 @@
 // Result of WallSnapper.TrySnap. Scene uses Snapped for MoveOutcome; WallIndex and Gap are checked by the tests.
 
-namespace FurnitureConfigurator3D.Core.Snapping;
+namespace FurnitureConfigurator3D.Domain.Snapping;
 
 /// <summary>Result of an attempt to snap an object to a wall.</summary>
 public sealed class SnapResult(bool snapped, int wallIndex, float gap)

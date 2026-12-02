@@ -3,7 +3,7 @@
 // Usage: base of DuplicateEntityException and EntityNotFoundException. It is never thrown directly
 // and is not caught by its own type: GlobalExceptionHandler (commit 14) maps the derived types.
 
-namespace FurnitureConfigurator3D.Core.Exceptions;
+namespace FurnitureConfigurator3D.Domain.Exceptions;
 
 /// <summary>Base class for domain errors of furniture layouts.</summary>
 public class LayoutException : Exception

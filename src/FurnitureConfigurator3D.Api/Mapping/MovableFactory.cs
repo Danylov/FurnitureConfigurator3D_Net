@@ -1,6 +1,6 @@
 using FurnitureConfigurator3D.Api.Data.Entities;
-using FurnitureConfigurator3D.Core.Geometry;
-using FurnitureConfigurator3D.Core.Objects;
+using FurnitureConfigurator3D.Domain.Geometry;
+using FurnitureConfigurator3D.Domain.Objects;
 
 namespace FurnitureConfigurator3D.Api.Mapping;
 

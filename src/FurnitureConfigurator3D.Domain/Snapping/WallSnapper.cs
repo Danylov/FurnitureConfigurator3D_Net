@@ -1,7 +1,7 @@
-using FurnitureConfigurator3D.Core.Geometry;
-using FurnitureConfigurator3D.Core.Objects;
+using FurnitureConfigurator3D.Domain.Geometry;
+using FurnitureConfigurator3D.Domain.Objects;
 
-namespace FurnitureConfigurator3D.Core.Snapping;
+namespace FurnitureConfigurator3D.Domain.Snapping;
 
 /// <summary>Pushes an object flush against the nearest wall and turns its back to the wall.</summary>
 public sealed class WallSnapper

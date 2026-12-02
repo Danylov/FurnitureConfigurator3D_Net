@@ -1,9 +1,9 @@
 // Result of Scene.MoveObject. LayoutService (commit 15) writes FinalPosition and FinalRotationY back to the
 // PlacedItem in the database and returns all four values to the client as MoveResultDto.
 
-using FurnitureConfigurator3D.Core.Geometry;
+using FurnitureConfigurator3D.Domain.Geometry;
 
-namespace FurnitureConfigurator3D.Core.Scenes;
+namespace FurnitureConfigurator3D.Domain.Scenes;
 
 /// <summary>Result of moving an object in a scene: where it ended up and what happened on the way.</summary>
 public sealed class MoveOutcome(Vec3 finalPosition, float finalRotationY, bool snapped, bool pushedByCollision)

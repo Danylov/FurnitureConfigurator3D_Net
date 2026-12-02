@@ -1,7 +1,7 @@
-using FurnitureConfigurator3D.Core.Exceptions;
-using FurnitureConfigurator3D.Core.Geometry;
-using FurnitureConfigurator3D.Core.Objects;
-using FurnitureConfigurator3D.Core.Scenes;
+using FurnitureConfigurator3D.Domain.Exceptions;
+using FurnitureConfigurator3D.Domain.Geometry;
+using FurnitureConfigurator3D.Domain.Objects;
+using FurnitureConfigurator3D.Domain.Scenes;
 using FurnitureConfigurator3D.Tests.Helpers;
 
 namespace FurnitureConfigurator3D.Tests.Scenes;

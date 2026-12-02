@@ -15,7 +15,7 @@
 // Usage: MovableObject.GetAabb creates it; CollisionResolver uses Intersects, Min, Max and Center
 // to detect overlaps and push objects apart.
 
-namespace FurnitureConfigurator3D.Core.Geometry;
+namespace FurnitureConfigurator3D.Domain.Geometry;
 
 /// <summary>Axis-aligned bounding box given by its minimum and maximum corners.</summary>
 public readonly struct Aabb(Vec3 min, Vec3 max)

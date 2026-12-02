@@ -1,4 +1,4 @@
-using FurnitureConfigurator3D.Core.Exceptions;
+using FurnitureConfigurator3D.Domain.Exceptions;
 
 namespace FurnitureConfigurator3D.Tests.Exceptions;
 

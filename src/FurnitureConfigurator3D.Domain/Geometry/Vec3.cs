@@ -8,7 +8,7 @@
 
 using System.Globalization;
 
-namespace FurnitureConfigurator3D.Core.Geometry;
+namespace FurnitureConfigurator3D.Domain.Geometry;
 
 /// <summary>Immutable 3D vector with float components.</summary>
 public readonly struct Vec3(float x, float y, float z) : IEquatable<Vec3>

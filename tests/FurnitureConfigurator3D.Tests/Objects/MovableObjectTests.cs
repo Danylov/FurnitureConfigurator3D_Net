@@ -1,5 +1,5 @@
-using FurnitureConfigurator3D.Core.Geometry;
-using FurnitureConfigurator3D.Core.Objects;
+using FurnitureConfigurator3D.Domain.Geometry;
+using FurnitureConfigurator3D.Domain.Objects;
 using FurnitureConfigurator3D.Tests.Helpers;
 
 namespace FurnitureConfigurator3D.Tests.Objects;
