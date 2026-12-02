@@ -141,7 +141,6 @@ It fits when the related data is always needed, and for every row: then one quer
 - `LayoutService.GetAsync`: a layout with its items and their products;
 - `LayoutService.GetItemAsync`: a placed item with its room and product;
 - `LayoutService.MoveItemAsync`: a layout with all items and their products, to build the room for moving an item;
-- `LayoutService.DeleteAsync`: a layout with its items, which are deleted together with it.
 
 ```csharp
 Layout? layout = await db.Layouts
@@ -152,6 +151,26 @@ Layout? layout = await db.Layouts
 ```
 
 Drawback: one big JOIN repeats the columns of the parent in every row (here the layout's columns once per item), and with several collections in one query the number of rows multiplies. For collections EF Core offers `AsSplitQuery()`, which loads each collection with its own query instead.
+
+### Explicit loading
+
+The main entity is loaded first, without its related data. Later, when the code decides that the related data is needed, it loads it with an explicit call: `db.Entry(entity).Collection(...)` for a collection or `db.Entry(entity).Reference(...)` for a single navigation, followed by `LoadAsync`. EF Core then fills the navigation property of the already loaded entity.
+
+It fits when the related data is needed only in some cases, and the code learns which case it is only after the main entity is loaded. In this project it is used in `LayoutService.DeleteAsync`: the layout is found first, and its items are loaded only if the layout exists (they are loaded so that EF Core deletes them together with the layout, also in the InMemory test database, which has no cascade delete). For a missing layout nothing more is loaded at all.
+
+```csharp
+Layout? layout = await db.Layouts.FindAsync([id], cancellationToken);
+if (layout is null)
+{
+    return false;
+}
+
+await db.Entry(layout).Collection(l => l.Items).LoadAsync(cancellationToken);
+db.Layouts.Remove(layout);
+await db.SaveChangesAsync(cancellationToken);
+```
+
+`Collection(...).Query()` returns the query behind the navigation, so `Where` or `Include` can be added before loading, for example to load only some of the items; this project does not need it.
 
 ## Database
 

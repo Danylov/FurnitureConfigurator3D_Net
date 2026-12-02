@@ -72,19 +72,21 @@ public sealed class LayoutService(AppDbContext db, IOptions<LayoutOptions> optio
     }
 
     // Deletes a layout and its items; false if there is no layout with this id.
-    // The items are loaded with the layout, so EF Core deletes them itself: MySQL would also do it by the
+    // The items are loaded before the delete, so EF Core deletes them itself: MySQL would also do it by the
     // ON DELETE CASCADE foreign key, but the InMemory database (tests) has no foreign keys.
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        // Eager loading: the items are loaded together with the layout (Include), because they are always deleted with it.
-        Layout? layout = await db.Layouts
-            .Include(l => l.Items)
-            .FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+        Layout? layout = await db.Layouts.FindAsync([id], cancellationToken);
 
         if (layout is null)
         {
             return false;
         }
+
+        // Explicit loading: the items are needed only when the layout was found, so they are not loaded together
+        // with it (as Include would do) but later, by an explicit call, after the check above. For a missing layout
+        // nothing more is loaded at all.
+        await db.Entry(layout).Collection(l => l.Items).LoadAsync(cancellationToken);
 
         db.Layouts.Remove(layout);
         await db.SaveChangesAsync(cancellationToken);

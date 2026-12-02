@@ -59,6 +59,23 @@ public sealed class LayoutTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // Checks that the explicit loading in LayoutService.DeleteAsync works correctly:
+    // db.Entry(layout).Collection(l => l.Items).LoadAsync(...) loads the layout's items before the delete,
+    // so EF Core deletes them together with the layout (also in the InMemory database, which has no cascade delete).
+    // Deleting a layout with an item answers 204, and reading the item afterwards answers 404.
+    // Without the explicit loading the item would stay without its room and reading it would fail.
+    [Fact]
+    public async Task DeleteLayout_WithItems_Returns204AndRemovesItems()
+    {
+        int layoutId = await CreateLayoutAsync(_client);
+        int itemId = await AddDiningTableAsync(_client, layoutId);
+
+        HttpResponseMessage response = await _client.DeleteAsync($"/api/layouts/{layoutId}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/layouts/items/{itemId}")).StatusCode);
+    }
+
     // Adding a Dining table (catalog item 3) at (3, 2.5) to a new layout answers 201 with the new item,
     // and the Location header points to GET /api/layouts/items/{itemId}.
     [Fact]
