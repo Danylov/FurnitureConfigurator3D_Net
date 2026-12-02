@@ -3,7 +3,10 @@
 
 namespace FurnitureConfigurator3D.Api.Data.Entities;
 
-public sealed class Category
+// Not sealed: lazy loading needs EF Core to create a proxy subclass of every entity class
+// (the proxy overrides the virtual navigations and loads them on first access).
+// ReSharper disable once ClassWithVirtualMembersNeverInherited.Global
+public class Category
 {
     // Primary key.
     public int Id { get; init; }
@@ -12,5 +15,5 @@ public sealed class Category
     public string Name { get; init; } = string.Empty;
 
     // Catalog items of this category (navigation; the other side is CatalogItem.Category).
-    public List<CatalogItem> Items { get; init; } = [];
+    public virtual List<CatalogItem> Items { get; init; } = [];
 }

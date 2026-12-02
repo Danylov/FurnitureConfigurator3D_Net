@@ -162,25 +162,31 @@ public sealed class LayoutService(AppDbContext db, IOptions<LayoutOptions> optio
     // Returns a placed item with the room it stands in; null if there is no item with this id.
     // Goes from the item to its room through the back navigation PlacedItem.Layout.
     // The DTO needs data from three tables: the item (PlacedItems), its room (Layouts: name, size) and its product
-    // (CatalogItems: name, kind). Both navigations are loaded in the same SQL query with Include (eager loading);
-    // without Include they would stay null and reading item.Layout.Name would throw.
+    // (CatalogItems: name, kind).
     public async Task<PlacedItemLocationDto?> GetItemAsync(int itemId, CancellationToken cancellationToken = default)
     {
-        // Eager loading: the answer always needs both the room and the product of the item,
-        // so both navigations are loaded together with the item in one query (two Include).
-        PlacedItem? item = await db.PlacedItems
-            .AsNoTracking()
-            .Include(p => p.Layout)
-            .Include(p => p.CatalogItem)
-            .FirstOrDefaultAsync(p => p.Id == itemId, cancellationToken);
+        // Lazy loading: only the item itself is loaded here (no Include). Its room (item.Layout) and its product
+        // (item.CatalogItem) are loaded by EF Core automatically on the first access to them below.
+        // Why here: for ONE object this is the simplest code, and two small extra queries are acceptable.
+        // Limitations, accepted on purpose to show the technique:
+        //   - each lazy load is a SYNCHRONOUS database query (EF Core cannot load lazily asynchronously),
+        //     so it blocks the thread inside this async method - the only synchronous database access in the project;
+        //   - for lists it must not be used: every element would send its own query (the N+1 problem);
+        //   - it works only for tracked entities, so there is no AsNoTracking here (FindAsync tracks the item).
+        // Rider warns that the navigations are not loaded by this query; that is intended: lazy loading loads them.
+        // ReSharper disable once EntityFramework.NPlusOne.IncompleteDataQuery
+        PlacedItem? item = await db.PlacedItems.FindAsync([itemId], cancellationToken);
 
         if (item is null)
         {
             return null;
         }
 
+        // The first access to item.CatalogItem and item.Layout sends the two lazy-loading queries.
+        // ReSharper disable EntityFramework.NPlusOne.IncompleteDataUsage
         return new PlacedItemLocationDto(
             ToDto(item, item.CatalogItem), item.LayoutId, item.Layout.Name, item.Layout.RoomWidth, item.Layout.RoomDepth);
+        // ReSharper restore EntityFramework.NPlusOne.IncompleteDataUsage
     }
 
     // Moves an item to the requested point, corrects its position if needed (the rules are listed in ILayoutService)

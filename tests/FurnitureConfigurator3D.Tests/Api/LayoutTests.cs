@@ -162,8 +162,10 @@ public sealed class LayoutTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
-    // GET /api/layouts/items/1 returns the seeded Dining table together with its room "Demo room"
-    // (read through the navigation PlacedItem.Layout).
+    // Checks that the lazy loading in LayoutService.GetItemAsync works correctly:
+    // the item is found by FindAsync without Include, and its product (item.CatalogItem) and room (item.Layout)
+    // are loaded by EF Core on first access. GET /api/layouts/items/1 returns the seeded Dining table together with
+    // its room "Demo room"; without lazy loading both navigations would be null and the request would fail.
     [Fact]
     public async Task GetItem_Seeded_ReturnsItemWithItsLayout()
     {
@@ -174,7 +176,8 @@ public sealed class LayoutTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("Demo room", location.LayoutName);
     }
 
-    // GET /api/layouts/items/{itemId} for a missing item answers 404.
+    // GET /api/layouts/items/{itemId} for a missing item answers 404: LayoutService.GetItemAsync stops after FindAsync,
+    // before any lazy loading.
     [Fact]
     public async Task GetItem_Unknown_Returns404()
     {

@@ -139,7 +139,6 @@ It fits when the related data is always needed, and for every row: then one quer
 - `CatalogService.GetCategoryAsync`: a category with all its items;
 - `CatalogService.GetPlacementsAsync`: a catalog item with its placements and their layouts;
 - `LayoutService.GetAsync`: a layout with its items and their products;
-- `LayoutService.GetItemAsync`: a placed item with its room and product;
 - `LayoutService.MoveItemAsync`: a layout with all items and their products, to build the room for moving an item;
 
 ```csharp
@@ -171,6 +170,34 @@ await db.SaveChangesAsync(cancellationToken);
 ```
 
 `Collection(...).Query()` returns the query behind the navigation, so `Where` or `Include` can be added before loading, for example to load only some of the items; this project does not need it.
+
+### Lazy loading
+
+Only the main entity is loaded. Its related data is loaded by EF Core automatically, at the moment the code first reads the navigation property; the code itself does not ask for it.
+
+How it is turned on: the package `Microsoft.EntityFrameworkCore.Proxies` and `UseLazyLoadingProxies()` in the registration of `AppDbContext`. EF Core then creates proxy subclasses of the entities that override the navigation properties, so the navigations must be `virtual` and the entity classes must not be `sealed`. It works only for tracked entities (not with `AsNoTracking`).
+
+It is used in `LayoutService.GetItemAsync`: the placed item is found by `FindAsync` without `Include`, and its room (`item.Layout`) and product (`item.CatalogItem`) are loaded on their first access. For one object this is the simplest code, and the two small extra queries are acceptable.
+
+```csharp
+PlacedItem? item = await db.PlacedItems.FindAsync([itemId], cancellationToken);
+// ...
+string roomName = item.Layout.Name; // here EF Core loads the layout
+```
+
+Risks:
+
+- **Hidden queries**: a query is sent by a simple property access, which is easy to miss when reading the code. Lazy loading is turned on for the whole context, so every other place in this project reads navigations only after `Include`, through `Select` or with `AsNoTracking`.
+- **N+1**: in a loop over a list every element sends its own query (1 query for the list + N for the elements), so lazy loading must not be used for lists.
+- **Synchronous calls**: EF Core loads a lazy navigation synchronously, which blocks the thread inside an async method. This is the only synchronous database access in the project, accepted on purpose to show the technique.
+
+### Summary
+
+| Strategy | How it is used in the code | Where in the project | Why there |
+|---|---|---|---|
+| Eager | `Include` / `ThenInclude` in the query | `CatalogService.GetCategoryAsync`, `GetPlacementsAsync`; `LayoutService.GetAsync`, `MoveItemAsync` | The related data is always needed, for every row: one query with JOINs instead of one per row |
+| Explicit | `db.Entry(entity).Collection(...).LoadAsync()` after the main query | `LayoutService.DeleteAsync` | The items are needed only if the layout exists, so they are loaded after this check |
+| Lazy | `virtual` navigations + `UseLazyLoadingProxies()`; loaded on first access | `LayoutService.GetItemAsync` | One object: the simplest code, two small extra queries are acceptable |
 
 ## Database
 

@@ -4,7 +4,10 @@
 
 namespace FurnitureConfigurator3D.Api.Data.Entities;
 
-public sealed class PlacedItem
+// Not sealed: lazy loading needs EF Core to create a proxy subclass of every entity class
+// (the proxy overrides the virtual navigations and loads them on first access).
+// ReSharper disable once ClassWithVirtualMembersNeverInherited.Global
+public class PlacedItem
 {
     // Primary key.
     public int Id { get; init; }
@@ -13,13 +16,13 @@ public sealed class PlacedItem
     public int LayoutId { get; init; }
 
     // Back navigation: the layout (room) this item stands in.
-    public Layout Layout { get; init; } = null!;
+    public virtual Layout Layout { get; init; } = null!;
 
     // Foreign key to the catalog item.
     public int CatalogItemId { get; init; }
 
     // The product that is placed (navigation; the other side is CatalogItem.PlacedItems).
-    public CatalogItem CatalogItem { get; init; } = null!;
+    public virtual CatalogItem CatalogItem { get; init; } = null!;
 
     // Position on the floor along X, in meters: the center of the item's base.
     public float X { get; set; }

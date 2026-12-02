@@ -37,6 +37,12 @@ builder.Services.AddDbContext<AppDbContext>(o =>
             throw new InvalidOperationException(
                 $"Unknown Database:Provider '{databaseProvider}'. Expected 'MySql' or 'InMemory'.");
     }
+
+    // Lazy loading (package Microsoft.EntityFrameworkCore.Proxies): EF Core creates proxy subclasses of the entities
+    // that load a virtual navigation on its first access. Turned on for both providers, so it also works in the
+    // InMemory tests. It is used on purpose in one place only, LayoutService.GetItemAsync; the rest of the code
+    // reads navigations after Include, through Select or with AsNoTracking, so it sends no hidden queries.
+    o.UseLazyLoadingProxies();
 });
 
 // Global error handling: AddProblemDetails registers the built-in ProblemDetails services,

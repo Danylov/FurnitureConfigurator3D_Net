@@ -17,7 +17,9 @@
 
 namespace FurnitureConfigurator3D.Api.Data.Entities;
 
-public sealed class LayoutCostRow
+// Not sealed: with lazy loading turned on, EF Core requires every entity class to be unsealed so it can create
+// a proxy subclass; this one has no navigations to load, but the rule applies to all entity classes of the model.
+public class LayoutCostRow
 {
     // Id of the layout.
     public int LayoutId { get; init; }
