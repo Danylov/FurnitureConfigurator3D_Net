@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130121337_Initial";
+    public override string LastMigrationId => "20261202124542_AddLayoutCostView";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -209,6 +209,26 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         RoomDepth = 5f,
                         RoomWidth = 6f
                     });
+            });
+
+        modelBuilder.Entity("FurnitureConfigurator3D.Api.Data.Entities.LayoutCostRow", b =>
+            {
+                b.Property<long>("ItemCount")
+                    .HasColumnType("bigint");
+
+                b.Property<int>("LayoutId")
+                    .HasColumnType("int");
+
+                b.Property<string>("LayoutName")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                b.Property<decimal>("TotalCost")
+                    .HasColumnType("decimal(65,30)");
+
+                b.ToTable((string)null);
+
+                b.ToView("v_layout_cost", (string)null);
             });
 
         modelBuilder.Entity("FurnitureConfigurator3D.Api.Data.Entities.PlacedItem", b =>

@@ -15,5 +15,9 @@ public static class ReportEndpoints
         // GET /api/reports/price-by-category — price statistics of every category.
         group.MapGet("/price-by-category", async (IReportService service, CancellationToken cancellationToken) =>
             TypedResults.Ok(await service.PriceByCategoryAsync(cancellationToken)));
+
+        // GET /api/reports/layout-cost — the number of items and their total price for every layout (read from a SQL view).
+        group.MapGet("/layout-cost", async (IReportService service, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await service.LayoutCostAsync(cancellationToken)));
     }
 }

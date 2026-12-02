@@ -1,4 +1,5 @@
 using FurnitureConfigurator3D.Api.Data;
+using FurnitureConfigurator3D.Api.Data.Entities;
 using FurnitureConfigurator3D.Api.Dtos;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,5 +32,18 @@ public sealed class ReportService(AppDbContext db) : IReportService
         return rows
             .Select(r => new PriceByCategoryDto(r.CategoryName, r.ItemCount, r.MinPrice, r.MaxPrice, Math.Round(r.AvgPrice, 2)))
             .ToList();
+    }
+
+    // Returns the cost of every layout, ordered by layout id. The sums are computed by MySQL in the view v_layout_cost;
+    // EF Core reads the view like a table without a key (keyless entity LayoutCostRow), so the query is a plain SELECT.
+    // ItemCount is cast from long (COUNT returns BIGINT) to int for the API.
+    // Works only with MySQL: the InMemory database has no views, so this endpoint has no InMemory tests.
+    public async Task<IReadOnlyList<LayoutCostDto>> LayoutCostAsync(CancellationToken cancellationToken = default)
+    {
+        return await db.Set<LayoutCostRow>()
+            .AsNoTracking()
+            .OrderBy(r => r.LayoutId)
+            .Select(r => new LayoutCostDto(r.LayoutId, r.LayoutName, (int)r.ItemCount, r.TotalCost))
+            .ToListAsync(cancellationToken);
     }
 }

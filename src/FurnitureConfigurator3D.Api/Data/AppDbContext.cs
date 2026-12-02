@@ -73,6 +73,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        // The SQL view v_layout_cost as a keyless entity: HasNoKey because a view row has no primary key,
+        // ToView so that EF Core reads it from the view and the migrations never try to create a table for it.
+        modelBuilder.Entity<LayoutCostRow>().HasNoKey().ToView("v_layout_cost");
+
         SeedData(modelBuilder);
     }
 

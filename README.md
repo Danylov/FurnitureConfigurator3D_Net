@@ -107,6 +107,19 @@ ORDER BY `c`.`Name`
 
 Every LINQ call has a direct SQL counterpart: `Join` becomes `INNER JOIN`, `GroupBy` becomes `GROUP BY`, `Count`/`Min`/`Max`/`Average` become the aggregate functions and `OrderBy` becomes `ORDER BY`. The whole report is computed by the database in one query, so only three rows (one per category) come back; only the rounding of the average is done in C#.
 
+`GET /api/reports/layout-cost` returns the number of items and their total price for every layout. Here the aggregate lives in the database: the migration `AddLayoutCostView` creates the SQL view `v_layout_cost` (`LEFT JOIN` of layouts, placed items and catalog items with `COUNT` and `COALESCE(SUM(...), 0)`), and EF Core reads it as a keyless entity (`HasNoKey().ToView("v_layout_cost")`), like a table without a primary key:
+
+```sql
+SELECT `v`.`LayoutId`, `v`.`LayoutName`, CAST(`v`.`ItemCount` AS signed), `v`.`TotalCost`
+FROM `v_layout_cost` AS `v`
+ORDER BY `v`.`LayoutId`
+```
+
+When to choose which:
+
+- **A view** suits an aggregate that is stable and needed in several places (other queries, reports, tools working with the database directly): the logic is written once in SQL and lives in the database, and EF only reads the result. The price is that the SQL is outside C#, is changed only by a migration and is not supported by the InMemory test database.
+- **LINQ** (the price report above) suits a query that belongs to one feature of the application: it is written in C#, checked by the compiler, changes together with the code and works with any EF provider.
+
 ## Database
 
 MySQL 8.0 runs in Docker (`docker compose up -d db`). With `Database:MigrateOnStartup` on, the application applies the EF Core migrations at startup; the initial migration creates the tables and seeds the catalog and a demo layout.
