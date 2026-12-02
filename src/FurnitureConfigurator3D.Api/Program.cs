@@ -53,6 +53,7 @@ builder.Services.Configure<LayoutOptions>(builder.Configuration.GetSection(Layou
 // Scoped, one instance per HTTP request, like the AppDbContext they use.
 builder.Services.AddScoped<ICatalogService, CatalogService>();
 builder.Services.AddScoped<ILayoutService, LayoutService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 
 // Transient: a new instance every time it is requested. It works, because the factory has no state and is very light.
 // Singleton would be more correct here (no state, no dependencies, safe for parallel requests, one instance is enough);
@@ -103,6 +104,7 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" })).WithTags("System"
 // Resource endpoints, one extension method per resource (Endpoints/).
 app.MapCatalogEndpoints();
 app.MapLayoutEndpoints();
+app.MapReportEndpoints();
 
 // Starts the web server and blocks until the application is stopped (Ctrl+C or container stop).
 app.Run();
