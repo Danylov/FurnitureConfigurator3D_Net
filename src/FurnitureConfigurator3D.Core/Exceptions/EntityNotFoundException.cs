@@ -1,7 +1,7 @@
 // Purpose: signals that an object with the requested id does not exist.
 // Message: "{typeName} with id {id} was not found."
 // Usage:
-//   Core: Scene.MoveObject (commit 8) throws it for an unknown MovableObject id.
+//   Logic: Scene.MoveObject (commit 8) throws it for an unknown MovableObject id.
 //   Api: LayoutService.MoveItemAsync (commit 15) throws it for a missing layout or placed item;
 //        GlobalExceptionHandler (commit 14) turns it into 404 Not Found.
 //   Tests: ExceptionMessageTests, Scene tests (MoveObject_UnknownId_ThrowsEntityNotFound),

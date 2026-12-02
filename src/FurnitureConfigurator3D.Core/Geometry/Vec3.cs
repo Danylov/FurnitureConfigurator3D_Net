@@ -1,8 +1,8 @@
 // Purpose: the basic 3D point/vector type of the project (meters, Y axis up, floor is the XZ plane):
 // arithmetic, Dot/Cross, length, distance, normalization and approximate comparison with tolerance 1e-4f.
 // Usage: everywhere positions, sizes and directions are needed.
-//   Core: Matrix3 (rotation), Segment (walls: direction, normal, closest point; uses LengthSquared),
-//         Aabb (Min/Max/Center), MovableObject (Position, Size), WallSnapper, CollisionResolver, Scene, MoveOutcome.
+//   Logic: Matrix3 (rotation), Segment (walls: direction, normal, closest point; uses LengthSquared),
+//          Aabb (Min/Max/Center), MovableObject (Position, Size), WallSnapper, CollisionResolver, Scene, MoveOutcome.
 //   Api: MovableFactory (position and size from the database) and LayoutService (move target).
 //   Tests: VectorAssert.Equal compares vectors via ApproxEquals.
 

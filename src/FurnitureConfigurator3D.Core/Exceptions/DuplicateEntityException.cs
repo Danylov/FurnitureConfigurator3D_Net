@@ -1,7 +1,7 @@
 // Purpose: signals an attempt to add an object whose id is already taken.
 // Message: "{typeName} with id {id} already exists."
 // Usage:
-//   Core: Scene.AddObject (commit 8) throws it for a duplicate MovableObject id.
+//   Logic: Scene.AddObject (commit 8) throws it for a duplicate MovableObject id.
 //   Api: GlobalExceptionHandler (commit 14) turns it into 409 Conflict.
 //   Tests: ExceptionMessageTests, Scene tests (AddObject_DuplicateId_ThrowsDuplicateEntityException),
 //          GlobalExceptionHandlerTests.

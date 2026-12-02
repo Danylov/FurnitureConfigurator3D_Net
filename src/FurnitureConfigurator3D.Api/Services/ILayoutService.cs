@@ -26,4 +26,11 @@ public interface ILayoutService
 
     // Returns a placed item together with the room it stands in; null if there is no item with this id.
     Task<PlacedItemLocationDto?> GetItemAsync(int itemId, CancellationToken cancellationToken = default);
+
+    // Moves an item to the requested point (X, Z), then corrects its position if needed by these rules:
+    //   - an item closer than 0.3 m to a wall is pushed flush against it and turned with its back to it (chairs are not);
+    //   - an item that overlaps another item is pushed out of it (lamps do not collide);
+    //   - an item that sticks out of the room is moved back inside.
+    // Saves the final position. Throws EntityNotFoundException for a missing layout or item.
+    Task<MoveItemOutcome> MoveItemAsync(int layoutId, int itemId, MoveItemRequest request, CancellationToken cancellationToken = default);
 }

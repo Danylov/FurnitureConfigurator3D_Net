@@ -1,7 +1,11 @@
 using FurnitureConfigurator3D.Api.Data;
 using FurnitureConfigurator3D.Api.Data.Entities;
 using FurnitureConfigurator3D.Api.Dtos;
+using FurnitureConfigurator3D.Api.Mapping;
 using FurnitureConfigurator3D.Api.Options;
+using FurnitureConfigurator3D.Core.Exceptions;
+using FurnitureConfigurator3D.Core.Geometry;
+using FurnitureConfigurator3D.Core.Scenes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -10,7 +14,8 @@ namespace FurnitureConfigurator3D.Api.Services;
 // Works with layouts and their placed items in the database. Angles are stored in radians (PlacedItem.RotationY)
 // and given to / taken from the client in degrees; the conversion is done here.
 // options: the "Layout" configuration section (Options pattern), e.g. the maximum number of items per layout.
-public sealed class LayoutService(AppDbContext db, IOptions<LayoutOptions> options) : ILayoutService
+// factory: creates an object of each item's type (Chair, Table or Lamp) when an item is moved.
+public sealed class LayoutService(AppDbContext db, IOptions<LayoutOptions> options, IMovableFactory factory) : ILayoutService
 {
     // Returns all layouts ordered by id; ItemCount is counted by the database in the projection (no items are loaded).
     public async Task<IReadOnlyList<LayoutDto>> ListAsync(CancellationToken cancellationToken = default)
@@ -104,6 +109,8 @@ public sealed class LayoutService(AppDbContext db, IOptions<LayoutOptions> optio
             return new AddItemOutcome(AddItemStatus.CatalogItemNotFound);
         }
 
+        // The requested point must be inside the room; otherwise the request is refused (400) and nothing is added.
+        // Only the center is checked here: a new item is not corrected, it may be fixed by its first move.
         if (IsOutsideRoom(layout, request.X, request.Z))
         {
             return new AddItemOutcome(AddItemStatus.OutsideRoom);
@@ -167,6 +174,55 @@ public sealed class LayoutService(AppDbContext db, IOptions<LayoutOptions> optio
 
         return new PlacedItemLocationDto(
             ToDto(item, item.CatalogItem), item.LayoutId, item.Layout.Name, item.Layout.RoomWidth, item.Layout.RoomDepth);
+    }
+
+    // Moves an item to the requested point, corrects its position if needed (the rules are listed in ILayoutService)
+    // and saves the result. Steps:
+    // 1. Loads the layout with its items and their products in one query (Include + ThenInclude, eager loading);
+    //    a missing layout or item throws EntityNotFoundException, which GlobalExceptionHandler turns into 404.
+    // 2. A target outside the room is refused with OutsideRoom (400).
+    // 3. Builds a Scene of the room (size and snap threshold from the options) with an object of its type
+    //    (Chair, Table or Lamp) for every item.
+    // 4. Scene.MoveObject moves the item and applies the rules: wall, other items, room bounds.
+    // 5. Writes only the final X, Z and RotationY of the moved item back to the database (the entity is tracked,
+    //    so SaveChangesAsync updates its row); the Scene is not needed after that.
+    // 6. Returns the result with the angle in degrees.
+    public async Task<MoveItemOutcome> MoveItemAsync(int layoutId, int itemId, MoveItemRequest request, CancellationToken cancellationToken = default)
+    {
+        Layout layout = await db.Layouts
+            .Include(l => l.Items)
+            .ThenInclude(p => p.CatalogItem)
+            .FirstOrDefaultAsync(l => l.Id == layoutId, cancellationToken)
+            ?? throw new EntityNotFoundException("Layout", layoutId);
+
+        PlacedItem item = layout.Items.FirstOrDefault(p => p.Id == itemId)
+            ?? throw new EntityNotFoundException("PlacedItem", itemId);
+
+        // The requested point (not the item) is checked before anything is built. If its center is outside the room,
+        // the request is refused (400) as a clear input error: the item stays where it was and nothing is saved.
+        // If the center is inside but part of the item sticks out of a wall, the request is accepted and
+        // the Scene moves the item back inside (KeepInsideRoom).
+        if (IsOutsideRoom(layout, request.X, request.Z))
+        {
+            return new MoveItemOutcome(MoveStatus.OutsideRoom);
+        }
+
+        Scene scene = new(layout.RoomWidth, layout.RoomDepth, options.Value.SnapThreshold);
+        foreach (PlacedItem placed in layout.Items)
+        {
+            scene.AddObject(factory.Create(placed));
+        }
+
+        MoveOutcome outcome = scene.MoveObject(itemId, new Vec3(request.X, 0f, request.Z));
+
+        item.X = outcome.FinalPosition.X;
+        item.Z = outcome.FinalPosition.Z;
+        item.RotationY = outcome.FinalRotationY;
+        await db.SaveChangesAsync(cancellationToken);
+
+        return new MoveItemOutcome(
+            MoveStatus.Ok,
+            new MoveResultDto(itemId, item.X, item.Z, ToDegrees(item.RotationY), outcome.Snapped, outcome.PushedByCollision));
     }
 
     // Whether the point (x, z) is outside the room of the layout; the room spans 0..RoomWidth and 0..RoomDepth.

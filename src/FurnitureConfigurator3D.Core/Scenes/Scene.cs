@@ -7,7 +7,7 @@ using FurnitureConfigurator3D.Core.Snapping;
 namespace FurnitureConfigurator3D.Core.Scenes;
 
 // Layout (the Api database entity) is the saved state of a room, and Scene is a temporary model in which this state
-// is recalculated by the geometry rules and saved back to the Layout. A Scene lives for one request: it calculates
+// is recalculated by the placement rules (walls, other items, room bounds) and saved back to the Layout. A Scene lives for one request: it calculates
 // where an item ends up, and the result is written back to the Layout.
 //
 // Scene is the room together with everything in it and the rules for moving things around
@@ -21,7 +21,7 @@ namespace FurnitureConfigurator3D.Core.Scenes;
 //   - Layout is the saved arrangement (room size and placed items); it lives in MySQL permanently
 //     and only stores data.
 //   - Scene is the working in-memory model of the same room; it lives for a single request
-//     and moves objects according to the geometry rules.
+//     and moves items by the placement rules (snapping to walls, pushing out of other items, keeping inside the room).
 // To move an item, LayoutService reads the Layout from the database, builds a Scene from it
 // (room size and all items), calls MoveObject and writes the final position back to the database.
 // After that the Scene is no longer needed.

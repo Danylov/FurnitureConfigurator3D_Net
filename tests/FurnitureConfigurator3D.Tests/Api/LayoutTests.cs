@@ -5,7 +5,7 @@ using FurnitureConfigurator3D.Api.Dtos;
 namespace FurnitureConfigurator3D.Tests.Api;
 
 // Integration tests of the layout endpoints (/api/layouts): list, details, create with validation, delete,
-// and the items in a layout: add (with all refusals), remove and read with its room.
+// and the items in a layout: add (with all refusals), remove, read with its room and move with position correction.
 // They use the shared ApiFactory (see its comment): the database is chosen by appsettings.Testing.json and is shared
 // by the tests, so they do not depend on the order of execution and never delete the demo layout with id 1.
 // Tests that add items create their own layout first.
@@ -166,12 +166,65 @@ public sealed class LayoutTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // Moving an item of a layout that does not exist answers 404 written by GlobalExceptionHandler
+    // (the service throws EntityNotFoundException), with the content type application/problem+json.
+    [Fact]
+    public async Task MoveItem_UnknownLayout_Returns404ProblemJson()
+    {
+        HttpResponseMessage response = await _client.PostAsJsonAsync(
+            "/api/layouts/9999/items/1/move", new MoveItemRequest(3f, 3f));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    // A 1.6 × 0.9 Dining table moved from (3, 2.5) to (3, 4.5) is 0.05 m from the back wall (Z = 5),
+    // so it snaps: its back stands at the wall, the center at Z = 5 - 0.45 = 4.55.
+    [Fact]
+    public async Task MoveItem_NearWall_SnapsToWall()
+    {
+        int layoutId = await CreateLayoutAsync(_client);
+        int itemId = await AddDiningTableAsync(_client, layoutId);
+
+        HttpResponseMessage response = await _client.PostAsJsonAsync(
+            $"/api/layouts/{layoutId}/items/{itemId}/move", new MoveItemRequest(3f, 4.5f));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        MoveResultDto? result = await response.Content.ReadFromJsonAsync<MoveResultDto>();
+        Assert.NotNull(result);
+        Assert.Equal(4.55f, result.Z, 1e-3f);
+        Assert.True(result.Snapped);
+    }
+
+    // Moving an item to (9, 9) in a 6 × 5 room answers 400 with an error for Target.
+    [Fact]
+    public async Task MoveItem_OutsideRoom_Returns400WithTargetKey()
+    {
+        int layoutId = await CreateLayoutAsync(_client);
+        int itemId = await AddDiningTableAsync(_client, layoutId);
+
+        HttpResponseMessage response = await _client.PostAsJsonAsync(
+            $"/api/layouts/{layoutId}/items/{itemId}/move", new MoveItemRequest(9f, 9f));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await ReadErrorsAsync(response)).TryGetProperty("Target", out _));
+    }
+
     // Creates a new empty 6 × 5 layout through the API and returns its id, so a test does not change the demo layout.
     private static async Task<int> CreateLayoutAsync(HttpClient client)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync("/api/layouts", new CreateLayoutRequest("Test layout"));
         LayoutDto? layout = await response.Content.ReadFromJsonAsync<LayoutDto>();
         return layout!.Id;
+    }
+
+    // Adds a Dining table (catalog item 3) at (3, 2.5) to the layout through the API and returns the new item's id.
+    private static async Task<int> AddDiningTableAsync(HttpClient client, int layoutId)
+    {
+        HttpResponseMessage response = await client.PostAsJsonAsync(
+            $"/api/layouts/{layoutId}/items", new AddPlacedItemRequest(3, 3f, 2.5f));
+        PlacedItemDto? item = await response.Content.ReadFromJsonAsync<PlacedItemDto>();
+        return item!.Id;
     }
 
     // Reads the "errors" dictionary of a 400 ValidationProblem response.

@@ -1,5 +1,5 @@
-// Layout is the saved state of a room, and Scene (Core) is a temporary model in which this state is recalculated
-// by the geometry rules and saved back to the Layout. A Scene lives for one request: it calculates where an item
+// Layout is the saved state of a room, and Scene is a temporary model in which this state is recalculated
+// by the placement rules (walls, other items, room bounds) and saved back to the Layout. A Scene lives for one request: it calculates where an item
 // ends up, and the result is written back to the Layout.
 //
 // Layout is a saved furnishing variant of one room: how big the room is and which furniture stands where.
@@ -9,17 +9,17 @@
 // Related concepts:
 //   - CatalogItem is a product ("Oak chair, 49.90, 0.45 × 0.45 × 0.9 m"). One product can be placed many times
 //     and in different layouts; each placement is a separate PlacedItem.
-//   - Scene (Core) is the working model of the same room in memory (see below).
+//   - Scene is the working model of the same room in memory (see below).
 //
 // What can be done with layouts: create, view and delete them (commit 12; deleting a layout deletes its items
 // by cascade), add and remove items (commit 13), move items (commit 15), see the cost of the furnishing
 // (commit 17, view v_layout_cost) and compare the EF Core loading strategies on them (commits 18–20).
 //
-// Layout vs Scene (from Core):
+// Layout vs Scene:
 //   - Layout is the saved arrangement (room size and placed items); it lives in MySQL permanently
 //     and only stores data.
 //   - Scene is the working in-memory model of the same room; it lives for a single request
-//     and moves objects according to the geometry rules (snapping to walls, collisions, keeping inside the room).
+//     and moves items by the placement rules (snapping to walls, pushing out of other items, keeping inside the room).
 // To move an item, LayoutService reads the Layout from the database, builds a Scene from it
 // (room size and all items), calls MoveObject and writes the final position back to the database.
 // After that the Scene is no longer needed.

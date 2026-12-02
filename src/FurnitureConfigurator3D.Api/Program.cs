@@ -1,6 +1,7 @@
 using FurnitureConfigurator3D.Api.Data;
 using FurnitureConfigurator3D.Api.Endpoints;
 using FurnitureConfigurator3D.Api.Errors;
+using FurnitureConfigurator3D.Api.Mapping;
 using FurnitureConfigurator3D.Api.Options;
 using FurnitureConfigurator3D.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +53,11 @@ builder.Services.Configure<LayoutOptions>(builder.Configuration.GetSection(Layou
 // Scoped, one instance per HTTP request, like the AppDbContext they use.
 builder.Services.AddScoped<ICatalogService, CatalogService>();
 builder.Services.AddScoped<ILayoutService, LayoutService>();
+
+// Transient: a new instance every time it is requested. It works, because the factory has no state and is very light.
+// Singleton would be more correct here (no state, no dependencies, safe for parallel requests, one instance is enough);
+// Transient is used on purpose to show all three lifetimes in the project (see README, section IoC container).
+builder.Services.AddTransient<IMovableFactory, MovableFactory>();
 
 // Builds the application: after this point the DI container is fixed and no services can be added.
 var app = builder.Build();

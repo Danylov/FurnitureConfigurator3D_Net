@@ -1,6 +1,6 @@
 // Catalog item (table CatalogItems): a product that can be put into a room, e.g. "Oak chair, 49.90, 0.45 × 0.45 × 0.9 m".
 // One product can be placed many times and in different layouts; each placement is a separate PlacedItem.
-// Its sizes and Kind are used to build the Core object (Chair, Table or Lamp) when an item is moved.
+// Its sizes and Kind are used to create an object of its type (Chair, Table or Lamp) when an item is moved.
 
 namespace FurnitureConfigurator3D.Api.Data.Entities;
 
@@ -30,7 +30,7 @@ public sealed class CatalogItem
     // Size along Y (height above the floor), in meters.
     public float Height { get; init; }
 
-    // Kind of furniture: chair, table or lamp; decides which Core object is created (Chair, Table, Lamp).
+    // Kind of furniture: chair, table or lamp; decides which object type is created (Chair, Table, Lamp).
     public string Kind { get; init; } = string.Empty;
 
     // Back navigation: every placement of this catalog item in all layouts.

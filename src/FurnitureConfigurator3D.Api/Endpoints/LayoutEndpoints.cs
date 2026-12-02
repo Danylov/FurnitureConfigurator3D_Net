@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace FurnitureConfigurator3D.Api.Endpoints;
 
 // Defines (maps) the layout endpoints under /api/layouts (tag "Layouts" in Swagger): list, details, create and delete
-// layouts; add, remove and read the items placed in them.
+// layouts; add, remove, read and move the items placed in them.
 // Program.cs calls app.MapLayoutEndpoints() once at startup.
 //
 // Why TypedResults and Results<...>:
@@ -104,5 +104,27 @@ public static class LayoutEndpoints
             var location = await service.GetItemAsync(itemId, cancellationToken);
             return location is null ? TypedResults.NotFound() : TypedResults.Ok(location);
         });
+
+        // POST /api/layouts/{id}/items/{itemId}/move — moves an item to the requested point and corrects its position if needed
+        // (rules: see ILayoutService.MoveItemAsync). Answers:
+        // 200 with the final position, 400 with the key Target (target outside the room) or 400 from ValidationFilter.
+        // A missing layout or item gives 404 too, but not from here: the service throws EntityNotFoundException
+        // and GlobalExceptionHandler writes the 404 ProblemDetails answer.
+        group.MapPost("/{id:int}/items/{itemId:int}/move", async Task<Results<Ok<MoveResultDto>, ValidationProblem>> (
+                int id, int itemId, MoveItemRequest? request, ILayoutService service, CancellationToken cancellationToken) =>
+            {
+                var outcome = await service.MoveItemAsync(id, itemId, request!, cancellationToken);
+                return outcome.Status switch
+                {
+                    MoveStatus.Ok => TypedResults.Ok(outcome.Result!),
+                    MoveStatus.OutsideRoom => TypedResults.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        ["Target"] = ["Target position is outside the room."],
+                    }),
+                    _ => throw new UnreachableException($"Unknown MoveStatus {outcome.Status}."),
+                };
+            })
+            // Same filter as for the other request bodies, here for MoveItemRequest.
+            .AddEndpointFilter<ValidationFilter<MoveItemRequest>>();
     }
 }

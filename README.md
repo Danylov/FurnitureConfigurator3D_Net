@@ -2,11 +2,11 @@
 
 ## About
 
-REST API for a furniture catalog with prices and room layouts. Items are placed in a 3D room: they snap to walls and are pushed apart on collision, and reports show prices by category and the total cost of a layout. A key feature is a demonstration of the three EF Core approaches to loading related data: eager loading (Include), explicit loading (Entry().Collection/Reference().Load) and lazy loading (proxies), each implemented separately and switchable by a strategy parameter. The geometry and placement logic live in a dependency-free Core library; the ASP.NET Core Minimal API uses it and stores data in MySQL with EF Core.
+REST API for a furniture catalog with prices and room layouts. Items are placed in a 3D room: they snap to walls and are pushed apart on collision, and reports show prices by category and the total cost of a layout. A key feature is a demonstration of the three EF Core approaches to loading related data: eager loading (Include), explicit loading (Entry().Collection/Reference().Load) and lazy loading (proxies), each implemented separately and switchable by a strategy parameter. The geometry and furniture placement logic live in a separate project without any external packages (FurnitureConfigurator3D.Core); the ASP.NET Core Minimal API uses it and stores data in MySQL with EF Core.
 
 ## Roadmap
 
-- **Stage A.** Core: 3D math, collections, business logic
+- **Stage A.** Furniture placement logic: 3D math, collections, business logic
 - **Stage B.** Minimal API, MySQL and DI
 - **Stage C.** LINQ and SQL
 - **Stage D.** Strategies for loading related data in EF Core (key stage)
@@ -38,7 +38,7 @@ In environment variables a double underscore replaces the colon. Other settings 
 
 Two kinds of tests live in `tests/FurnitureConfigurator3D.Tests`:
 
-- **Unit tests of Core** (`Geometry/`, `Objects/`, `Collision/`, `Snapping/`, `Scenes/`, `Exceptions/`): plain classes, no database.
+- **Unit tests of the furniture placement logic** (`Geometry/`, `Objects/`, `Collision/`, `Snapping/`, `Scenes/`, `Exceptions/`): plain classes, no database.
 - **Integration tests of the Api** (`Api/`): real HTTP requests to the whole application started inside the test process by `ApiFactory`. The application runs in the `Testing` environment, so `appsettings.Testing.json` chooses the database, just like `appsettings.Development.json` does for development.
 
 | Database for the tests | How to run | Notes |
@@ -80,7 +80,7 @@ In Minimal API the container fills the parameters of an endpoint handler by type
 
 The Options pattern turns a configuration section into a typed class: `Configure<LayoutOptions>(builder.Configuration.GetSection("Layout"))` binds the `Layout` section of `appsettings.json` to `LayoutOptions`, and `LayoutService` receives the values as `IOptions<LayoutOptions>`.
 
-Services of this project: Scoped `ICatalogService`, `ILayoutService` (later `ILoadingDemoService`) and `AppDbContext`, because they work with one database context per request; Singleton the EF Core command interceptor (commit 18) and the options; Transient `IMovableFactory` (commit 15), a light service without state.
+Services of this project: Scoped `ICatalogService`, `ILayoutService` (later `ILoadingDemoService`) and `AppDbContext`, because they work with one database context per request; Singleton the EF Core command interceptor (commit 18) and the options; Transient `IMovableFactory` (commit 15), a light service without state. Singleton would be more correct for it (no state, no dependencies); Transient is used on purpose to show all three lifetimes.
 
 ## Database
 
