@@ -67,6 +67,8 @@ public sealed class CatalogService(AppDbContext db) : ICatalogService
     // Goes from the category to its items through the navigation Category.Items (loaded with Include).
     public async Task<CategoryDetailsDto?> GetCategoryAsync(int id, CancellationToken cancellationToken = default)
     {
+        // Eager loading: the answer always lists every item of the category, so the items are loaded together
+        // with the category in one query (Include) instead of being asked for afterwards.
         var category = await db.Categories
             .AsNoTracking()
             .Include(c => c.Items)
@@ -91,6 +93,8 @@ public sealed class CatalogService(AppDbContext db) : ICatalogService
     // Goes from the item to its placements (CatalogItem.PlacedItems) and on to their rooms (PlacedItem.Layout).
     public async Task<CatalogItemPlacementsDto?> GetPlacementsAsync(int id, CancellationToken cancellationToken = default)
     {
+        // Eager loading: the answer always needs every placement and the name of its layout, so both levels
+        // (PlacedItems, then their Layout) are loaded together with the catalog item in one query (Include + ThenInclude).
         var item = await db.CatalogItems
             .AsNoTracking()
             .Include(i => i.PlacedItems)

@@ -80,7 +80,7 @@ In Minimal API the container fills the parameters of an endpoint handler by type
 
 The Options pattern turns a configuration section into a typed class: `Configure<LayoutOptions>(builder.Configuration.GetSection("Layout"))` binds the `Layout` section of `appsettings.json` to `LayoutOptions`, and `LayoutService` receives the values as `IOptions<LayoutOptions>`.
 
-Services of this project: Scoped `ICatalogService`, `ILayoutService` (later `ILoadingDemoService`) and `AppDbContext`, because they work with one database context per request; Singleton the EF Core command interceptor (commit 18) and the options; Transient `IMovableFactory` (commit 15), a light service without state. Singleton would be more correct for it (no state, no dependencies); Transient is used on purpose to show all three lifetimes.
+Services of this project: Scoped `ICatalogService`, `ILayoutService`, `IReportService` and `AppDbContext`, because they work with one database context per request; Singleton the options; Transient `IMovableFactory` (commit 15), a light service without state. Singleton would be more correct for it (no state, no dependencies); Transient is used on purpose to show all three lifetimes.
 
 ## LINQ and SQL
 
@@ -119,6 +119,39 @@ When to choose which:
 
 - **A view** suits an aggregate that is stable and needed in several places (other queries, reports, tools working with the database directly): the logic is written once in SQL and lives in the database, and EF only reads the result. The price is that the SQL is outside C#, is changed only by a migration and is not supported by the InMemory test database.
 - **LINQ** (the price report above) suits a query that belongs to one feature of the application: it is written in C#, checked by the compiler, changes together with the code and works with any EF provider.
+
+## Loading related data
+
+**This project uses all three EF Core strategies for loading related data — eager, explicit and lazy loading — each where it fits best, with a comment in the code explaining the choice.**
+
+The strategies differ in *when* the related data (for example the items of a layout) is loaded:
+
+- **Eager loading**: together with the main entity, in the same query (`Include`).
+- **Explicit loading**: later, by an explicit call in the code, when it turns out to be needed.
+- **Lazy loading**: automatically, on the first access to the navigation property.
+
+### Eager loading
+
+The code says in advance which related data it will need (`Include`, and `ThenInclude` for the next level), and EF Core loads it together with the main entity in one SQL query with JOINs. When the code then reads, for example, `item.CatalogItem.Name`, everything is already in memory.
+
+It fits when the related data is always needed, and for every row: then one query is better than asking for each row separately. In this project every place that loads related data together with its parent uses it, and a comment starting with `Eager loading:` explains why:
+
+- `CatalogService.GetCategoryAsync`: a category with all its items;
+- `CatalogService.GetPlacementsAsync`: a catalog item with its placements and their layouts;
+- `LayoutService.GetAsync`: a layout with its items and their products;
+- `LayoutService.GetItemAsync`: a placed item with its room and product;
+- `LayoutService.MoveItemAsync`: a layout with all items and their products, to build the room for moving an item;
+- `LayoutService.DeleteAsync`: a layout with its items, which are deleted together with it.
+
+```csharp
+Layout? layout = await db.Layouts
+    .AsNoTracking()
+    .Include(l => l.Items)
+    .ThenInclude(p => p.CatalogItem)
+    .FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+```
+
+Drawback: one big JOIN repeats the columns of the parent in every row (here the layout's columns once per item), and with several collections in one query the number of rows multiplies. For collections EF Core offers `AsSplitQuery()`, which loads each collection with its own query instead.
 
 ## Database
 

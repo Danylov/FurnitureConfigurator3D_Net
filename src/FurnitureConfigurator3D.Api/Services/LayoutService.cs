@@ -33,6 +33,8 @@ public sealed class LayoutService(AppDbContext db, IOptions<LayoutOptions> optio
     // Items and their catalog items are loaded together with the layout (Include + ThenInclude, eager loading).
     public async Task<LayoutDetailsDto?> GetAsync(int id, CancellationToken cancellationToken = default)
     {
+        // Eager loading: the answer always lists every item with its product name, so the items and their products
+        // are loaded together with the layout in one query (Include + ThenInclude) instead of one query per item.
         Layout? layout = await db.Layouts
             .AsNoTracking()
             .Include(l => l.Items)
@@ -74,6 +76,7 @@ public sealed class LayoutService(AppDbContext db, IOptions<LayoutOptions> optio
     // ON DELETE CASCADE foreign key, but the InMemory database (tests) has no foreign keys.
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
+        // Eager loading: the items are loaded together with the layout (Include), because they are always deleted with it.
         Layout? layout = await db.Layouts
             .Include(l => l.Items)
             .FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
@@ -161,6 +164,8 @@ public sealed class LayoutService(AppDbContext db, IOptions<LayoutOptions> optio
     // without Include they would stay null and reading item.Layout.Name would throw.
     public async Task<PlacedItemLocationDto?> GetItemAsync(int itemId, CancellationToken cancellationToken = default)
     {
+        // Eager loading: the answer always needs both the room and the product of the item,
+        // so both navigations are loaded together with the item in one query (two Include).
         PlacedItem? item = await db.PlacedItems
             .AsNoTracking()
             .Include(p => p.Layout)
@@ -189,6 +194,8 @@ public sealed class LayoutService(AppDbContext db, IOptions<LayoutOptions> optio
     // 6. Returns the result with the angle in degrees.
     public async Task<MoveItemOutcome> MoveItemAsync(int layoutId, int itemId, MoveItemRequest request, CancellationToken cancellationToken = default)
     {
+        // Eager loading: building the Scene needs every item of the room with its product (kind and size),
+        // so all of them are loaded together with the layout in one query (Include + ThenInclude).
         Layout layout = await db.Layouts
             .Include(l => l.Items)
             .ThenInclude(p => p.CatalogItem)
