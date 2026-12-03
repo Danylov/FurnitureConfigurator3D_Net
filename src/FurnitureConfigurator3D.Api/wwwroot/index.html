@@ -62,10 +62,15 @@
         <div id="move-result"></div>
     </section>
 
-    <!-- Reports: filled in commit 22. -->
+    <!-- Reports: two read-only reports of the API; both are loaded when the page opens, the buttons load them again. -->
     <section id="reports-section">
         <h2>Reports</h2>
-        <p class="muted">Not loaded yet</p>
+        <!-- GET /api/reports/price-by-category: price statistics of every category (computed with LINQ). -->
+        <p><button id="btn-price-report" type="button">Price by category</button></p>
+        <div id="price-report-result"></div>
+        <!-- GET /api/reports/layout-cost: item count and total cost of every layout (read from the SQL view). -->
+        <p><button id="btn-cost-report" type="button">Layout cost (SQL view)</button></p>
+        <div id="cost-report-result"></div>
     </section>
 
     <!-- The last request and its raw JSON answer, for those who want to see what the API returns. -->

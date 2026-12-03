@@ -33,7 +33,7 @@ A simple web page to try the API without writing any requests: start the applica
 | **Header** | Short description of the project and links to Swagger UI (all endpoints) and the health check. |
 | **Catalog** | Browse the furniture catalog. Filter by category, price range (min / max) and text in the name, then press **Search**. The table shows each product with its category, price, size (width × depth × height, m) and kind (chair, table or lamp). |
 | **Layout sandbox** | Work with a room (layout): see its items and move them. Moving is the main feature of the project: the server puts the item to the requested point and then corrects its position by the placement rules (see below). |
-| **Reports** | Price and cost reports (added in the next commit). |
+| **Reports** | Two read-only reports, loaded when the page opens; the buttons load them again (e.g. after adding an item). **Price by category**: for each category the number of products and their minimum, maximum and average price. **Layout cost (SQL view)**: for each layout the number of placed items and their total price (read from the database view `v_layout_cost`). |
 | **Last request** (bottom) | The last request the page sent (`GET /api/... -> 200 (35 ms)`) and the raw JSON answer of the API, to see exactly what the API returns. |
 
 ### Layout sandbox step by step

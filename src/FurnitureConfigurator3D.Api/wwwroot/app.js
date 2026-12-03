@@ -1,7 +1,7 @@
 // Behavior of the demo page (index.html). Plain JavaScript without frameworks or a build step.
 // The page only calls the API on the same address and shows its answers.
 // Data from the API is put on the page only with textContent / createElement, never with innerHTML (protection from XSS).
-// On opening, the catalog and the sandbox are loaded at once, without a click.
+// On opening, the catalog, the sandbox and the reports are loaded at once, without a click.
 
 'use strict';
 
@@ -288,9 +288,43 @@ async function resetDemoLayout() {
     container.replaceChildren(el('div', { className: 'ok' }, 'The demo layout is back to its initial state.'));
 }
 
+// ===== Reports =====
+
+// Shows the price statistics of every category (GET /api/reports/price-by-category): item count, min, max and average price.
+async function loadPriceReport() {
+    const result = await api('GET', '/api/reports/price-by-category');
+    const container = document.getElementById('price-report-result');
+    if (!result.ok) {
+        showProblem(container, result);
+        return;
+    }
+    renderTable(container, [
+        { key: 'categoryName', title: 'Category' },
+        { key: 'itemCount', title: 'Items' },
+        { key: 'minPrice', title: 'Min', format: r => r.minPrice.toFixed(2) },
+        { key: 'maxPrice', title: 'Max', format: r => r.maxPrice.toFixed(2) },
+        { key: 'avgPrice', title: 'Avg', format: r => r.avgPrice.toFixed(2) },
+    ], result.data);
+}
+
+// Shows the item count and total cost of every layout (GET /api/reports/layout-cost, read by the server from the SQL view).
+async function loadCostReport() {
+    const result = await api('GET', '/api/reports/layout-cost');
+    const container = document.getElementById('cost-report-result');
+    if (!result.ok) {
+        showProblem(container, result);
+        return;
+    }
+    renderTable(container, [
+        { key: 'layoutName', title: 'Layout' },
+        { key: 'itemCount', title: 'Items' },
+        { key: 'totalCost', title: 'Total cost', format: r => r.totalCost.toFixed(2) },
+    ], result.data);
+}
+
 // ===== Start =====
 
-// Connects the forms and buttons and loads the catalog, the product list and the sandbox when the page opens.
+// Connects the forms and buttons and loads the catalog, the product list, the sandbox and the reports when the page opens.
 async function start() {
     document.getElementById('catalog-form').addEventListener('submit', event => {
         event.preventDefault();
@@ -308,11 +342,15 @@ async function start() {
         event.preventDefault();
         addItem();
     });
+    document.getElementById('btn-price-report').addEventListener('click', () => loadPriceReport());
+    document.getElementById('btn-cost-report').addEventListener('click', () => loadCostReport());
 
     await loadCategories();
     await searchCatalog();
     await loadProducts();
     await loadLayouts();
+    await loadPriceReport();
+    await loadCostReport();
 }
 
 // Nothing waits for start: api() catches request errors itself, so the promise is dropped on purpose (void says so).
