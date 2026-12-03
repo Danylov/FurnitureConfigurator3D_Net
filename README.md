@@ -2,7 +2,7 @@
 
 ## About
 
-REST API for a furniture catalog with prices and room layouts. Items are placed in a 3D room: they snap to walls and are pushed apart on collision, and reports show prices by category and the total cost of a layout. A key feature is a demonstration of the three EF Core approaches to loading related data: eager loading (Include), explicit loading (Entry().Collection/Reference().Load) and lazy loading (proxies), each implemented separately and switchable by a strategy parameter. The geometry and furniture placement logic live in a separate project without any external packages (FurnitureConfigurator3D.Domain); the ASP.NET Core Minimal API uses it and stores data in MySQL with EF Core.
+REST API for a furniture catalog with prices and room layouts. Items are placed in a 3D room: they snap to walls and are pushed apart on collision, and reports show prices by category and the total cost of a layout. A key feature is a demonstration of the three EF Core approaches to loading related data: eager loading (Include), explicit loading (Entry().Collection().Load) and lazy loading (proxies), each used where it fits best and explained in a comment: eager when reading a layout with its items, explicit when deleting a layout, lazy when reading a single placed item (see Loading related data). The geometry and furniture placement logic live in a separate project without any external packages (FurnitureConfigurator3D.Domain); the ASP.NET Core Minimal API uses it and stores data in MySQL with EF Core.
 
 ## How to try the application (step by step)
 
@@ -91,6 +91,24 @@ A simple web page to try the API without writing any requests: start the applica
   1. **Preset: push chair into table**: an oak chair is moved into the dining table and pushed out of it (*Pushed by collision: Yes*);
   2. **Preset: move table to the wall**: the dining table is moved close to the back wall, snaps to it and turns to face the room (*Snapped to wall: Yes*, Z ≈ 4.55).
 - **Reset demo layout**: puts the demo room back to its initial state (initial positions, added items removed), so the presets can be tried again. Other layouts are not changed. To reset all data, use `docker compose down -v`.
+
+### Screenshots
+
+**Catalog**: the catalog filtered by the category Chairs and the price range from 30 to 140.
+
+![Catalog](docs/ui-catalog.png)
+
+**Layout sandbox**: the demo room after **Preset: move table to the wall**; the table has snapped to the back wall.
+
+![Layout sandbox](docs/ui-layout-sandbox.png)
+
+**Reports**: the price statistics of the categories and the cost of every layout.
+
+![Reports](docs/ui-reports.png)
+
+**Last request**: the last request of the page and the raw JSON answer of the API.
+
+![Last request](docs/ui-last-request.png)
 
 ## Configuration flags
 
