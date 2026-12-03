@@ -1,0 +1,11 @@
+# Files that are not sent to the Docker build (see Dockerfile): build output, IDE and git folders, tests and documents.
+**/bin
+**/obj
+.git
+.vs
+.idea
+tests
+docs
+*.md
+# Test settings with the connection string of the root user must not get into the image; Production does not need them.
+src/FurnitureConfigurator3D.Api/appsettings.Testing.json

@@ -19,5 +19,20 @@ services:
       retries: 20
       start_period: 20s
 
+  # The API built from the Dockerfile; runs in the Production environment, so the flags are turned on here.
+  # It starts only after the database is healthy, so no retries of the connection are needed.
+  api:
+    build: .
+    container_name: furnitureconfigurator3d-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - ConnectionStrings__Default=Server=db;Port=3306;Database=furnitureconfigurator3d;User=lab;Password=lab_pass
+      - Swagger__Enabled=true
+      - Database__MigrateOnStartup=true
+    ports:
+      - "5090:8080"
+
 volumes:
   mysqldata:

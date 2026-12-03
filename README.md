@@ -4,6 +4,39 @@
 
 REST API for a furniture catalog with prices and room layouts. Items are placed in a 3D room: they snap to walls and are pushed apart on collision, and reports show prices by category and the total cost of a layout. A key feature is a demonstration of the three EF Core approaches to loading related data: eager loading (Include), explicit loading (Entry().Collection/Reference().Load) and lazy loading (proxies), each implemented separately and switchable by a strategy parameter. The geometry and furniture placement logic live in a separate project without any external packages (FurnitureConfigurator3D.Domain); the ASP.NET Core Minimal API uses it and stores data in MySQL with EF Core.
 
+## How to try the application (step by step)
+
+No programming knowledge is needed, and the .NET SDK does not have to be installed. The instructions are for Windows 10 or 11; the first start takes about 10 to 15 minutes, mostly because of the downloads. An internet connection is required.
+
+1. **Install Docker Desktop** (it runs the database and the application): https://www.docker.com/products/docker-desktop/. Start it and wait until its window shows **Engine running**.
+2. **Download the project**: on its GitHub page press the green button **Code**, then **Download ZIP**. Right-click the downloaded file and choose **Extract All**.
+3. **Open a command window in the project folder**: open the extracted folder in File Explorer (the right folder contains the file `docker-compose.yml`), click the address bar at the top, type `cmd` and press **Enter**.
+4. **Start everything with one command**: type it and press **Enter**. Wait for the line `Application started` and leave this window open.
+
+   ```bash
+   docker compose up --build
+   ```
+
+5. **Open the demo page** in a browser: http://localhost:5090. It already shows the furniture catalog, the demo room "Demo room" (a dining table, two oak chairs and a floor lamp) and two reports.
+6. **Try it** (details in "Demo UI" below):
+   1. in the section **Catalog** type `chair` in **Search** and press **Search**: only the chairs are left in the table;
+   2. in the section **Layout sandbox** press **Preset: push chair into table**: the chair is moved into the table and pushed out of it (*Pushed by collision: Yes*);
+   3. press **Preset: move table to the wall**: the table snaps to the back wall and turns to face the room (*Snapped to wall: Yes*);
+   4. in the form **Add item** choose a product, enter X = 2 and Z = 2 and press **Add item**: a green message shows the added item; enter X = 10 and press **Add item** again: a red message says that the point is outside the room;
+   5. in the section **Reports** press **Layout cost (SQL view)**: the number of items and the total cost of the room have grown;
+   6. press **Reset demo layout** to put the demo room back to its initial state;
+   7. optionally, open http://localhost:5090/swagger to see all the requests that the application offers.
+7. **Stop the application**: click the command window and press **Ctrl+C**, then type `docker compose down`. Your data is kept; to delete it and start with the initial data again, type `docker compose down -v` instead.
+
+### If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| `docker` "is not recognized" | Docker Desktop is not installed, or the command window was opened before the installation. Install it, close the window and repeat step 3. |
+| An error mentioning `dockerDesktopLinuxEngine` | Docker Desktop is not running. Start it, wait for **Engine running** and repeat step 4. |
+| `port is already allocated` or `address already in use` | Another program uses the port 5090 or 3306 (for example, a locally installed MySQL, or the application is already running). Close that program and repeat step 4. |
+| The page does not open | Wait until the line `Application started` appears in the command window, then refresh the page. |
+
 ## Roadmap
 
 - **Stage A.** Furniture placement logic: 3D math, collections, business logic
@@ -15,12 +48,22 @@ REST API for a furniture catalog with prices and room layouts. Items are placed 
 
 ## Run
 
+**With one command (Docker).** Only Docker is needed, no .NET SDK:
+
+```
+docker compose up --build
+```
+
+Then open http://localhost:5090 (the demo page, see Demo UI) or http://localhost:5090/swagger. To stop and delete the data: `docker compose down -v`.
+
+**For development.** The database runs in Docker, the application from the .NET SDK:
+
 ```
 docker compose up -d db
 dotnet run --project src/FurnitureConfigurator3D.Api
 ```
 
-Swagger UI: http://localhost:5090/swagger
+The address is the same: http://localhost:5090. The two ways cannot run at the same time, because they use the same port.
 
 ## Demo UI
 
@@ -225,6 +268,10 @@ Risks:
 | Eager | `Include` / `ThenInclude` in the query | `CatalogService.GetCategoryAsync`, `GetPlacementsAsync`; `LayoutService.GetAsync`, `MoveItemAsync` | The related data is always needed, for every row: one query with JOINs instead of one per row |
 | Explicit | `db.Entry(entity).Collection(...).LoadAsync()` after the main query | `LayoutService.DeleteAsync` | The items are needed only if the layout exists, so they are loaded after this check |
 | Lazy | `virtual` navigations + `UseLazyLoadingProxies()`; loaded on first access | `LayoutService.GetItemAsync` | One object: the simplest code, two small extra queries are acceptable |
+
+## Async and cancellation
+
+All input/output operations (database queries, saving, migrations at startup) are asynchronous, and such methods have the suffix `Async`. The request-abort `CancellationToken` comes into the endpoint handler, is passed to the service and goes down to the SQL command (`ToListAsync(cancellationToken)`, `SaveChangesAsync(cancellationToken)`), so when the client drops the connection, the needless database query is cancelled. Checked in the code: a search of the solution for `Async(` calls without a token and for `CancellationToken.None` finds nothing extra (exceptions only in `Program.cs` and the tests). The only synchronous database access is lazy loading in `LayoutService.GetItemAsync` (see Loading related data): EF Core loads the navigations synchronously on first access; this is done on purpose to show lazy loading.
 
 ## Database
 
