@@ -22,6 +22,33 @@ dotnet run --project src/FurnitureConfigurator3D.Api
 
 Swagger UI: http://localhost:5090/swagger
 
+## Demo UI
+
+A simple web page to try the API without writing any requests: start the application (see Run) and open **http://localhost:5090**. The page is served by the API itself and only calls its endpoints; all calculations are done on the server. Everything is loaded automatically when the page opens.
+
+### Parts of the page
+
+| Part | What it is for |
+|---|---|
+| **Header** | Short description of the project and links to Swagger UI (all endpoints) and the health check. |
+| **Catalog** | Browse the furniture catalog. Filter by category, price range (min / max) and text in the name, then press **Search**. The table shows each product with its category, price, size (width × depth × height, m) and kind (chair, table or lamp). |
+| **Layout sandbox** | Work with a room (layout): see its items and move them. Moving is the main feature of the project: the server puts the item to the requested point and then corrects its position by the placement rules (see below). |
+| **Reports** | Price and cost reports (added in the next commit). |
+| **Last request** (bottom) | The last request the page sent (`GET /api/... -> 200 (35 ms)`) and the raw JSON answer of the API, to see exactly what the API returns. |
+
+### Layout sandbox step by step
+
+- **Layout**: choose a room. The table below shows its items: id, product, kind, position on the floor (X, Z in meters) and rotation in degrees. The demo room "Demo room" (6 × 5 m) holds a dining table, two oak chairs and a floor lamp.
+- **Add item**: choose a product, enter the point (X, Z) and press **Add item**. The server refuses a point outside the room or an item over the limit, and the page shows the reason in red.
+- **Move**: choose an item, enter the target point (X, Z) and press **Move**. The result shows where the item really ended up, its rotation and whether it **snapped to a wall** or was **pushed by collision**. The rules applied by the server:
+  - an item closer than 0.3 m to a wall is pushed flush against it and turned with its back to the wall (chairs do not snap);
+  - an item that overlaps another item is pushed out of it (lamps do not collide);
+  - an item that sticks out of the room is moved back inside; a target point outside the room is refused.
+- **Presets** show the rules in one click; press them in this order on the demo room:
+  1. **Preset: push chair into table**: an oak chair is moved into the dining table and pushed out of it (*Pushed by collision: Yes*);
+  2. **Preset: move table to the wall**: the dining table is moved close to the back wall, snaps to it and turns to face the room (*Snapped to wall: Yes*, Z ≈ 4.55).
+- **Reset demo layout**: puts the demo room back to its initial state (initial positions, added items removed), so the presets can be tried again. Other layouts are not changed. To reset all data, use `docker compose down -v`.
+
 ## Configuration flags
 
 Startup behavior is controlled by configuration flags, not by the environment name.

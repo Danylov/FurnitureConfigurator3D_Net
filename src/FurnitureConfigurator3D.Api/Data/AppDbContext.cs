@@ -99,16 +99,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             new CatalogItem { Id = 5, Name = "Floor lamp", CategoryId = 3, Price = 59.00m, Width = 0.3f, Depth = 0.3f, Height = 1.6f, Kind = "lamp" },
             new CatalogItem { Id = 6, Name = "Desk lamp", CategoryId = 3, Price = 24.90m, Width = 0.2f, Depth = 0.2f, Height = 0.4f, Kind = "lamp" });
 
-        // Demo layout: a 6 × 5 m room.
-        // CreatedAt is a fixed value: DateTime.UtcNow here would change the model, and every new migration would update the seed.
-        modelBuilder.Entity<Layout>().HasData(
-            new Layout { Id = 1, Name = "Demo room", CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc), RoomWidth = 6f, RoomDepth = 5f });
-
-        // Items of the demo layout: a dining table in the middle, two oak chairs and a floor lamp; no rotation.
-        modelBuilder.Entity<PlacedItem>().HasData(
-            new PlacedItem { Id = 1, LayoutId = 1, CatalogItemId = 3, X = 3f, Z = 2.5f, RotationY = 0f },
-            new PlacedItem { Id = 2, LayoutId = 1, CatalogItemId = 1, X = 1.5f, Z = 1.0f, RotationY = 0f },
-            new PlacedItem { Id = 3, LayoutId = 1, CatalogItemId = 1, X = 4.5f, Z = 4.0f, RotationY = 0f },
-            new PlacedItem { Id = 4, LayoutId = 1, CatalogItemId = 5, X = 0.5f, Z = 4.5f, RotationY = 0f });
+        // Demo layout (a 6 × 5 m room) and its four items; the values live in DemoLayout,
+        // which the "Reset demo layout" feature uses too.
+        modelBuilder.Entity<Layout>().HasData(DemoLayout.CreateLayout());
+        modelBuilder.Entity<PlacedItem>().HasData(DemoLayout.CreateItems());
     }
 }

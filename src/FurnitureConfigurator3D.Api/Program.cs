@@ -87,8 +87,7 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     }
 }
 
-// Request pipeline (middleware), in this order: exception handler, Swagger (by flag), endpoints.
-// (Static files will be added between Swagger and the endpoints in commit 21.)
+// Request pipeline (middleware), in this order: exception handler, Swagger (by flag), static files, endpoints.
 //
 // The exception handler goes first: a middleware catches exceptions only from the layers added after it,
 // so it must wrap all of them to turn any exception into a ProblemDetails answer (GlobalExceptionHandler).
@@ -102,6 +101,11 @@ if (app.Configuration.GetValue<bool>("Swagger:Enabled"))
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+// The demo page from wwwroot/ (index.html, style.css, app.js) on the same address as the API, so no CORS is needed.
+// UseDefaultFiles turns a request for "/" into "/index.html"; UseStaticFiles then serves the file.
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 // Endpoints. GET /health is a liveness check: it answers 200 {"status":"ok"} while the application is running.
 // WithTags groups the endpoint under "System" in Swagger UI.

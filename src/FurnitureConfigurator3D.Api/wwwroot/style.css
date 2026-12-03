@@ -1,0 +1,149 @@
+/*
+  Styles of the demo page (index.html): system font, a centered column up to 960 px, sections as cards,
+  striped tables, buttons and the message classes .error, .ok and .muted. Works down to 360 px wide screens.
+*/
+
+/* Page: system font and a centered column. */
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px;
+    color: #222;
+    background: #f6f7f9;
+}
+
+/* Sections and the footer as cards with a border. */
+section,
+footer {
+    background: #fff;
+    border: 1px solid #d8dce3;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 16px 0;
+}
+
+h1 {
+    font-size: 1.6rem;
+    margin-bottom: 4px;
+}
+
+h2 {
+    font-size: 1.25rem;
+    margin-top: 0;
+}
+
+/* Forms: fields in a row that wraps on narrow screens. */
+form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: flex-end;
+    margin: 12px 0;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.9rem;
+    gap: 4px;
+}
+
+input,
+select {
+    padding: 4px 6px;
+    font: inherit;
+}
+
+input[type="number"] {
+    width: 7em;
+}
+
+/* Buttons. */
+button {
+    padding: 6px 12px;
+    font: inherit;
+    border: 1px solid #2f6fd6;
+    border-radius: 4px;
+    background: #2f6fd6;
+    color: #fff;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #2459b0;
+}
+
+/* Tables: full width, striped rows. */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0;
+}
+
+th,
+td {
+    text-align: left;
+    padding: 4px 8px;
+    border-bottom: 1px solid #e3e6eb;
+}
+
+th {
+    background: #eef1f5;
+}
+
+tbody tr:nth-child(even) {
+    background: #f8f9fb;
+}
+
+/* Messages: error (red frame, light red background), success (green), secondary text (grey). */
+.error {
+    border: 1px solid #d33;
+    background: #fdecec;
+    padding: 8px 12px;
+    border-radius: 4px;
+}
+
+.ok {
+    border: 1px solid #2a8a3a;
+    background: #eaf7ec;
+    padding: 8px 12px;
+    border-radius: 4px;
+}
+
+.muted {
+    color: #888;
+}
+
+/* Raw JSON of the last request. */
+pre {
+    background: #f3f4f6;
+    padding: 8px;
+    overflow-x: auto;
+    max-height: 300px;
+}
+
+/* Narrow screens (down to 360 px): smaller padding, fields and tables use the whole width. */
+@media (max-width: 600px) {
+    body {
+        padding: 8px;
+    }
+
+    section,
+    footer {
+        padding: 8px;
+    }
+
+    form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    input[type="number"] {
+        width: auto;
+    }
+
+    table {
+        font-size: 0.85rem;
+    }
+}

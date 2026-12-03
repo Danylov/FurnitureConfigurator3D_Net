@@ -33,4 +33,8 @@ public interface ILayoutService
     //   - an item that sticks out of the room is moved back inside.
     // Saves the final position. Throws EntityNotFoundException for a missing layout or item.
     Task<MoveItemOutcome> MoveItemAsync(int layoutId, int itemId, MoveItemRequest request, CancellationToken cancellationToken = default);
+
+    // Brings the demo layout back to its initial state (the values of DemoLayout) and returns it;
+    // used by the button "Reset demo layout" on the demo page.
+    Task<LayoutDetailsDto> ResetDemoLayoutAsync(CancellationToken cancellationToken = default);
 }

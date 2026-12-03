@@ -230,6 +230,24 @@ public sealed class LayoutTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.True((await ReadErrorsAsync(response)).TryGetProperty("Target", out _));
     }
 
+    // POST /api/layouts/demo/reset brings the demo layout back: the oak chair (item 2), moved to (2.4, 2.5) before,
+    // stands again at its initial point (1.5, 1.0), and the layout has its four items.
+    [Fact]
+    public async Task ResetDemoLayout_AfterMove_RestoresInitialPositions()
+    {
+        await _client.PostAsJsonAsync("/api/layouts/1/items/2/move", new MoveItemRequest(2.4f, 2.5f));
+
+        HttpResponseMessage response = await _client.PostAsync("/api/layouts/demo/reset", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        LayoutDetailsDto? layout = await response.Content.ReadFromJsonAsync<LayoutDetailsDto>();
+        Assert.NotNull(layout);
+        Assert.Equal(4, layout.Items.Count);
+        PlacedItemDto chair = Assert.Single(layout.Items, i => i.Id == 2);
+        Assert.Equal(1.5f, chair.X, 1e-4f);
+        Assert.Equal(1.0f, chair.Z, 1e-4f);
+    }
+
     // Creates a new empty 6 × 5 layout through the API and returns its id, so a test does not change the demo layout.
     private static async Task<int> CreateLayoutAsync(HttpClient client)
     {

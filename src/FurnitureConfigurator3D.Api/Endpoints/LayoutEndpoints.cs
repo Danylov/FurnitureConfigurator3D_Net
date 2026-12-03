@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace FurnitureConfigurator3D.Api.Endpoints;
 
 // Defines (maps) the layout endpoints under /api/layouts (tag "Layouts" in Swagger): list, details, create and delete
-// layouts; add, remove, read and move the items placed in them.
+// layouts; add, remove, read and move the items placed in them; reset the demo layout.
 // Program.cs calls app.MapLayoutEndpoints() once at startup.
 //
 // Why TypedResults and Results<...>:
@@ -104,6 +104,12 @@ public static class LayoutEndpoints
             var location = await service.GetItemAsync(itemId, cancellationToken);
             return location is null ? TypedResults.NotFound() : TypedResults.Ok(location);
         });
+
+        // POST /api/layouts/demo/reset — brings the demo layout back to its initial state and returns it (200).
+        // Used by the button "Reset demo layout" on the demo page, so a tester needs no console commands.
+        // The literal segment "demo" does not conflict with /{id:int}.
+        group.MapPost("/demo/reset", async (ILayoutService service, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await service.ResetDemoLayoutAsync(cancellationToken)));
 
         // POST /api/layouts/{id}/items/{itemId}/move — moves an item to the requested point and corrects its position if needed
         // (rules: see ILayoutService.MoveItemAsync). Answers:

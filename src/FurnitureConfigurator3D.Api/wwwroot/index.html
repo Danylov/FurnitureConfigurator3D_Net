@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<!--
+  Demo page of the FurnitureConfigurator3D API. It is served by the API itself (UseDefaultFiles + UseStaticFiles),
+  so it opens at http://localhost:5090 and calls the API on the same address. The page only calls the endpoints;
+  all the logic is on the server. The behavior is in app.js, the look in style.css.
+-->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FurnitureConfigurator3D API demo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>FurnitureConfigurator3D API demo</h1>
+        <p>A Minimal API on ASP.NET Core with EF Core and MySQL: a furniture catalog and rooms where items snap to walls and are pushed apart on collision. This page only calls the API and shows its answers.</p>
+        <p><a href="/swagger">Swagger UI</a> · <a href="/health">Health check</a></p>
+        <p class="muted">How to work with this page is described in README.md, section Demo UI.</p>
+    </header>
+
+    <!-- Catalog: filters for GET /api/catalog and the table of found items. -->
+    <section id="catalog-section">
+        <h2>Catalog</h2>
+        <form id="catalog-form">
+            <label>Category <select id="catalog-category"></select></label>
+            <label>Min price <input id="min-price" type="number" min="0" step="0.01"></label>
+            <label>Max price <input id="max-price" type="number" min="0" step="0.01"></label>
+            <label>Search <input id="search" type="text"></label>
+            <button type="submit">Search</button>
+        </form>
+        <div id="catalog-table"></div>
+    </section>
+
+    <!-- Layout sandbox: choose a layout, see its items and move one of them. -->
+    <section id="sandbox-section">
+        <h2>Layout sandbox</h2>
+        <label>Layout <select id="layout-select"></select></label>
+        <div id="layout-items"></div>
+
+        <!-- Adds a catalog item to the selected layout at (X, Z) with POST /api/layouts/{id}/items. -->
+        <form id="add-item-form">
+            <label>Product <select id="add-item-catalog"></select></label>
+            <label>X <input id="add-item-x" type="number" step="0.05" value="1"></label>
+            <label>Z <input id="add-item-z" type="number" step="0.05" value="1"></label>
+            <button type="submit">Add item</button>
+        </form>
+        <div id="add-item-result"></div>
+
+        <form id="move-form">
+            <label>Item <select id="move-item"></select></label>
+            <label>X <input id="move-x" type="number" step="0.05"></label>
+            <label>Z <input id="move-z" type="number" step="0.05"></label>
+            <button type="submit">Move</button>
+        </form>
+        <p>
+            <button id="btn-preset-wall" type="button">Preset: move table to the wall</button>
+            <button id="btn-preset-push" type="button">Preset: push chair into table</button>
+            <!-- Puts the demo layout back to its initial state, so the presets can be tried again. -->
+            <button id="btn-reset-demo" type="button">Reset demo layout</button>
+        </p>
+        <div id="move-result"></div>
+    </section>
+
+    <!-- Reports: filled in commit 22. -->
+    <section id="reports-section">
+        <h2>Reports</h2>
+        <p class="muted">Not loaded yet</p>
+    </section>
+
+    <!-- The last request and its raw JSON answer, for those who want to see what the API returns. -->
+    <footer>
+        <details open>
+            <summary>Last request</summary>
+            <p id="status"></p>
+            <pre id="raw-json"></pre>
+        </details>
+    </footer>
+
+    <script src="app.js" defer></script>
+</body>
+</html>

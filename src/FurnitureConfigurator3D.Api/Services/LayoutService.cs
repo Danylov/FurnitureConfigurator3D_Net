@@ -240,6 +240,52 @@ public sealed class LayoutService(AppDbContext db, IOptions<LayoutOptions> optio
             new MoveResultDto(itemId, item.X, item.Z, ToDegrees(item.RotationY), outcome.Snapped, outcome.PushedByCollision));
     }
 
+    // Brings the demo layout back to its initial state (DemoLayout), so a tester can repeat the checks from the page
+    // without any console commands. Other layouts are not touched.
+    //   - if the demo layout was deleted, it is created again;
+    //   - items added to it are removed;
+    //   - its four items get back their initial positions and angles; a deleted one is added again with its old id.
+    // Returns the demo layout as GET /api/layouts/{id} does.
+    public async Task<LayoutDetailsDto> ResetDemoLayoutAsync(CancellationToken cancellationToken = default)
+    {
+        // Eager loading: all items of the demo layout are needed to compare them with the initial ones.
+        Layout? layout = await db.Layouts
+            .Include(l => l.Items)
+            .FirstOrDefaultAsync(l => l.Id == DemoLayout.LayoutId, cancellationToken);
+
+        if (layout is null)
+        {
+            db.Layouts.Add(DemoLayout.CreateLayout());
+        }
+
+        PlacedItem[] initialItems = DemoLayout.CreateItems();
+        List<PlacedItem> currentItems = layout?.Items.ToList() ?? [];
+
+        foreach (PlacedItem extra in currentItems.Where(c => initialItems.All(i => i.Id != c.Id)))
+        {
+            db.PlacedItems.Remove(extra);
+        }
+
+        foreach (PlacedItem initial in initialItems)
+        {
+            PlacedItem? current = currentItems.FirstOrDefault(c => c.Id == initial.Id);
+            if (current is null)
+            {
+                db.PlacedItems.Add(initial);
+            }
+            else
+            {
+                current.X = initial.X;
+                current.Z = initial.Z;
+                current.RotationY = initial.RotationY;
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        return (await GetAsync(DemoLayout.LayoutId, cancellationToken))!;
+    }
+
     // Whether the point (x, z) is outside the room of the layout; the room spans 0..RoomWidth and 0..RoomDepth.
     private static bool IsOutsideRoom(Layout layout, float x, float z)
     {
